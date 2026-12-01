@@ -30,7 +30,7 @@ namespace QWK {
         QWidget *systemButton(SystemButton button) const;
         void setSystemButton(SystemButton button, QWidget *w);
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         // The system button area APIs are experimental, very likely to change in the future.
         QWidget *systemButtonArea() const;
         void setSystemButtonArea(QWidget *widget);

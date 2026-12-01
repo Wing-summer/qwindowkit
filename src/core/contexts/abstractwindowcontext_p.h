@@ -57,7 +57,7 @@ namespace QWK {
         inline QObject *titleBar() const;
         bool setTitleBar(QObject *obj);
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         inline ScreenRectCallback systemButtonAreaCallback() const;
         void setSystemButtonAreaCallback(const ScreenRectCallback &callback);
 #endif
@@ -103,7 +103,7 @@ namespace QWK {
         WId m_windowId{};
 
         QVector<QPointer<QObject>> m_hitTestVisibleItems;
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         ScreenRectCallback m_systemButtonAreaCallback;
 #endif
 
@@ -147,7 +147,7 @@ namespace QWK {
         return m_titleBar;
     }
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     inline ScreenRectCallback AbstractWindowContext::systemButtonAreaCallback() const {
         return m_systemButtonAreaCallback;
     }

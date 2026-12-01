@@ -33,7 +33,7 @@ namespace QWK {
         // Host
         QWidget *hostWidget{};
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         void setupCocoaWindow();
         void updateCocoaTitleBar();
 

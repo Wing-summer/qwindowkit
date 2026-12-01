@@ -33,7 +33,7 @@ namespace QWK {
         // Host
         QQuickWindow *hostWindow{};
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         QPointer<QQuickItem> systemButtonAreaItem;
         std::unique_ptr<QObject> systemButtonAreaItemHandler;
 #endif

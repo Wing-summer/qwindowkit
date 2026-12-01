@@ -71,7 +71,7 @@ namespace QWK {
         if (!d->context->setTitleBar(item)) {
             return;
         }
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         setSystemButtonArea(nullptr);
 #endif
         Q_EMIT titleBarWidgetChanged(item);
