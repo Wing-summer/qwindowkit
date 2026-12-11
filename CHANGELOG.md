@@ -5,11 +5,11 @@
 
 **Language:** English | [简体中文](./docs/CHANGELOG.zh-CN.md)
 
-Historical versions and dates follow the Git tags, including the original names `1.1`, `1.2`, and `1.3`. Each entry summarizes commits since the preceding tag; the first entry covers the initial implementation. Untagged development version bumps, including `1.5.1`, are included in the next release's changes. Internal work is condensed into one line per version.
+Historical versions and dates follow the Git tags, including the original names `1.1`, `1.2`, and `1.3`. Each entry summarizes the commits since the preceding tag, and the first entry covers the initial implementation. Untagged development version bumps, including `1.5.1`, are included in the next release's changes. Internal work is condensed into one line per version.
 
 ## 1.6.0 — Unreleased
 
-Commit range: [`1.5.0..18aa5cc`](https://github.com/stdware/qwindowkit/compare/1.5.0...18aa5cc).
+Commit range: [`1.5.0..main`](https://github.com/stdware/qwindowkit/compare/1.5.0...main).
 
 ### Features and behavior changes
 
@@ -29,6 +29,7 @@ Commit range: [`1.5.0..18aa5cc`](https://github.com/stdware/qwindowkit/compare/1
 - macOS: the `.mm` sources are compiled as Objective-C++ with the OBJCXX language of CMake, which the build enables on Apple platforms.
 - CI builds both configurations with the Ninja Multi-Config generator.
 - Add an FPS display to the Qt Quick example.
+- Document the public interface with Doxygen comments in the installed headers, and replace the tutorial, the Visual Studio guide, and the FramelessHelper notes with a user manual in English and Chinese.
 - Qt 6.3 and later: generate and install the QML module metadata `qmldir` and `QWKQuick.qmltypes` for Qt Creator and `qmllint`. The CMake package sets `QWindowKit_QML_IMPORT_PATH`, and the qmake `.pri` adds the installed directory to `QML_IMPORT_PATH`.
 - The CMake package reports requested components that were not built before it looks for Qt, treats missing optional components as not found, and uses the Qt major version of the build, recorded in `QWindowKit_QT_VERSION_MAJOR`.
 - macOS: a double-click on the custom title bar maximizes or restores the window only if `Qt::WindowMaximizeButtonHint` is set, as in the Qt fallback context.
@@ -37,7 +38,7 @@ Commit range: [`1.5.0..18aa5cc`](https://github.com/stdware/qwindowkit/compare/1
 
 ### Compatibility
 
-- Linux: the installed header `qwindowkit_linux.h` is replaced by `qwindowkit_x11.h` and `qwindowkit_wayland.h`. The Wayland context requires Qt 6.5 or later and the X11 context requires the `xcb` feature of Qt; other configurations use the Qt fallback context.
+- Linux: the installed header `qwindowkit_linux.h` is replaced by `qwindowkit_x11.h` and `qwindowkit_wayland.h`. The Wayland context requires Qt 6.5 or later and the X11 context requires the `xcb` feature of Qt. Other configurations use the Qt fallback context.
 - Windows: `qwindowkit_windows.h` no longer includes the private Qt header `qwinregistry_p.h` and no longer provides `WindowsRegistryKey`. `QWK::Private::readRegistryDword()` reads `REG_DWORD` values and `REG_QWORD` values within the DWORD range.
 - Private headers: the window context hook `virtual_hook()` is replaced by typed virtual functions, `WindowItemDelegate::window()` is removed, `WindowItemDelegate::containsScenePoint()` is added, and the dispatcher state moves to the new installed private header `eventdispatch_p.h`. `AbstractWindowContext::windowAttributeChanged()` no longer receives the previous value, the emulated Windows 10 border painting is removed, and `WidgetItemDelegate` and `QuickItemDelegate` store the cursor that they replace. The private headers `screenrectcallback_p.h`, `styleagentregistry_p.h`, `quicksystembuttonarea_p.h` and `qmltypes_p.h` are added. Code that subclasses private classes requires adaptation.
 - Registrations made before the first `setTitleBar()` call are unset by that call, whereas 1.5.0 kept them. Applications register system buttons and hit-test visible controls after setting the title bar. (#270)
@@ -130,7 +131,7 @@ Commit range: [`1.3.1..1.3.2`](https://github.com/stdware/qwindowkit/compare/1.3
 
 Commit range: [`1.3..1.3.1`](https://github.com/stdware/qwindowkit/compare/1.3...1.3.1).
 
-No functional changes or bug fixes; this tag only corrects the project version metadata.
+The tag contains no functional changes or bug fixes and only corrects the project version metadata.
 
 ## 1.3 — 2025-02-09
 
@@ -175,7 +176,7 @@ Commit range: [`1.0.1..1.1`](https://github.com/stdware/qwindowkit/compare/1.0.1
 
 ### Features and behavior changes
 
-- Disable the Qt Quick module by default in CMake; enable it explicitly with `QWINDOWKIT_BUILD_QUICK`.
+- Disable the Qt Quick module by default in CMake. `QWINDOWKIT_BUILD_QUICK` enables it.
 - Allow mutable title bar and system button objects in agent change signals.
 
 ### Bug fixes

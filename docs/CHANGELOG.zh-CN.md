@@ -9,7 +9,7 @@
 
 ## 1.6.0 — 未发布
 
-提交范围：[`1.5.0..18aa5cc`](https://github.com/stdware/qwindowkit/compare/1.5.0...18aa5cc)。
+提交范围：[`1.5.0..main`](https://github.com/stdware/qwindowkit/compare/1.5.0...main)。
 
 ### 新功能与行为变化
 
@@ -26,9 +26,10 @@
 - 构建不再依赖 qmsetup 子模块。输出目录通过 `QWINDOWKIT_BUILD_DIR` 或各个 `QWINDOWKIT_BUILD_*_DIR` 变量设置，测试通过 `QWINDOWKIT_BUILD_TESTS` 启用。(#257)
 - 所有目标以编译器的最高常规警告等级编译，即 `/W4` 或 `-Wall -Wextra -Wpedantic`，并将警告视为错误。Release 与 MinSizeRel 配置下的动态库与可执行程序启用链接时优化与死代码去除。MSVC 与 clang-cl 以 `/permissive-` 与 `/utf-8` 编译，并在这些配置下另外使用 `/Zc:inline`、`/OPT:ICF` 与 `/OPT:LBR`。
 - 在 Unix 平台上，安装的动态库与可执行程序带有相对于自身位置的 RPATH，即 `$ORIGIN` 或 `@loader_path`，用以找到 `CMAKE_INSTALL_LIBDIR` 中的库。此前安装的 macOS 库不带 RPATH。调用方的 `CMAKE_INSTALL_RPATH` 优先，此前在 Linux 上会被替换。
-- macOS：`.mm` 源文件以 CMake 的 OBJCXX 语言按 Objective-C++ 编译，构建在 Apple 平台上启用该语言。
+- macOS：扩展名为 `.mm` 的源文件以 CMake 的 OBJCXX 语言按 Objective-C++ 编译，构建在 Apple 平台上启用该语言。
 - CI 以 Ninja Multi-Config 生成器构建两个配置。
 - Qt Quick 示例新增 FPS 显示。
+- 公开接口以已安装头文件中的 Doxygen 注释说明，教程、Visual Studio 指南与 FramelessHelper 说明由中英双语的用户手册取代。
 - Qt 6.3 及更高版本：生成并安装供 Qt Creator 和 `qmllint` 使用的 QML 模块元数据 `qmldir` 与 `QWKQuick.qmltypes`。CMake 包设置 `QWindowKit_QML_IMPORT_PATH`，qmake 的 `.pri` 将安装目录加入 `QML_IMPORT_PATH`。
 - CMake 包在查找 Qt 之前报告请求了但未构建的组件，将缺失的可选组件视为未找到，并使用构建时的 Qt 主版本，该版本记录在 `QWindowKit_QT_VERSION_MAJOR` 中。
 - macOS：与 Qt 兜底上下文一致，只有设置了 `Qt::WindowMaximizeButtonHint` 时，双击自定义标题栏才会最大化或还原窗口。
