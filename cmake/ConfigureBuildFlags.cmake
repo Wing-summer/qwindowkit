@@ -1,6 +1,6 @@
 #[[
-# Applies the compiler and linker settings of the project to every target defined in a directory
-# and its subdirectories.
+# Applies the compiler, linker and install RPATH settings of the project to every target defined in
+# a directory and its subdirectories.
 #
 # qwk_configure_build_flags(<dir>)
 #
@@ -23,6 +23,12 @@
 # Static libraries and object libraries receive neither, because an installed archive or object
 # file that contains the intermediate code of the optimizer can only be linked by the same compiler
 # version.
+#
+# On Unix platforms, executables, shared libraries and module libraries receive an install RPATH
+# relative to their own location, which finds the libraries in CMAKE_INSTALL_LIBDIR: $ORIGIN on
+# ELF platforms and @loader_path on macOS. An executable in a macOS application bundle resolves the
+# path from Contents/MacOS. A CMAKE_INSTALL_RPATH defined by the caller or in the cache takes
+# precedence, and the targets then keep the value that CMake initializes from it.
 #
 # All settings are private and do not reach the consumers of exported targets. The flags depend on
 # the command line syntax, therefore the checks test MSVC, which CMake sets for every compiler with
@@ -85,6 +91,20 @@ function(qwk_configure_build_flags _dir)
         endforeach()
     endif()
 
+    set(_rpath_origin)
+
+    if(UNIX AND NOT DEFINED CMAKE_INSTALL_RPATH)
+        include(GNUInstallDirs)
+
+        if(APPLE)
+            set(_rpath_origin "@loader_path")
+        else()
+            set(_rpath_origin "\$ORIGIN")
+        endif()
+
+        file(RELATIVE_PATH _bin_to_lib "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_LIBDIR}")
+    endif()
+
     set(_languages "$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>")
     set(_linked_types EXECUTABLE SHARED_LIBRARY MODULE_LIBRARY)
     set(_compiled_types ${_linked_types} STATIC_LIBRARY OBJECT_LIBRARY)
@@ -130,6 +150,11 @@ function(qwk_configure_build_flags _dir)
         endif()
 
         target_link_options(${_target} PRIVATE "$<${_optimized_configs}:${_dce_link_flags}>")
+
+        if(_rpath_origin)
+            _qwk_configure_build_flags_rpath(${_target} ${_type} "${_rpath_origin}"
+                "${_bin_to_lib}")
+        endif()
     endforeach()
 endfunction()
 
@@ -144,4 +169,34 @@ function(_qwk_configure_build_flags_collect _dir _out)
     endforeach()
 
     set(${_out} ${_targets} PARENT_SCOPE)
+endfunction()
+
+# Sets the install RPATH of _target. _origin is the token for the directory of the binary, and
+# _bin_to_lib is the path from the executable directory to the library directory.
+function(_qwk_configure_build_flags_rpath _target _type _origin _bin_to_lib)
+    if(NOT _type STREQUAL "EXECUTABLE")
+        set_target_properties(${_target} PROPERTIES INSTALL_RPATH "${_origin}")
+        return()
+    endif()
+
+    set(_path "${_bin_to_lib}")
+
+    if(APPLE)
+        get_target_property(_bundle ${_target} MACOSX_BUNDLE)
+
+        # The binary of a bundle is <bundle>.app/Contents/MacOS/<name> in the executable directory.
+        if(_bundle)
+            set(_path "../../../${_path}")
+        endif()
+    endif()
+
+    string(REGEX REPLACE "/$" "" _path "${_path}")
+
+    if(_path)
+        set(_path "${_origin}/${_path}")
+    else()
+        set(_path "${_origin}")
+    endif()
+
+    set_target_properties(${_target} PROPERTIES INSTALL_RPATH "${_path}")
 endfunction()
