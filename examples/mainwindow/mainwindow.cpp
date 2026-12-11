@@ -223,7 +223,7 @@ void MainWindow::installWindowAgent() {
                 style()->polish(this);
             }
         });
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
         // Set whether to use system buttons (close/minimize/zoom)
         // - true:  Hide system buttons (use custom UI controls)
         // - false: Show native system buttons (default behavior)
@@ -346,7 +346,7 @@ void MainWindow::installWindowAgent() {
         settings->addAction(micaAltAction);
         settings->addSeparator();
         settings->addAction(borderColorAction);
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
         settings->addAction(glassRegularAction);
         settings->addAction(glassClearAction);
         settings->addAction(glassRegularRoundedAction);
@@ -369,7 +369,7 @@ void MainWindow::installWindowAgent() {
     titleLabel->setAlignment(Qt::AlignCenter);
     titleLabel->setObjectName(QStringLiteral("win-title-label"));
 
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     auto iconButton = new QWK::WindowButton();
     iconButton->setObjectName(QStringLiteral("icon-button"));
     iconButton->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
@@ -398,7 +398,7 @@ void MainWindow::installWindowAgent() {
 #endif
 
     auto windowBar = new QWK::WindowBar();
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     windowBar->setIconButton(iconButton);
     windowBar->setPinButton(pinButton);
     windowBar->setMinButton(minButton);
@@ -410,7 +410,7 @@ void MainWindow::installWindowAgent() {
     windowBar->setHostWidget(this);
 
     windowAgent->setTitleBar(windowBar);
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     windowAgent->setHitTestVisible(pinButton, true);
     windowAgent->setSystemButton(QWK::WindowAgentBase::WindowIcon, iconButton);
     windowAgent->setSystemButton(QWK::WindowAgentBase::Minimize, minButton);
@@ -419,7 +419,7 @@ void MainWindow::installWindowAgent() {
 #endif
     windowAgent->setHitTestVisible(menuBar, true);
 
-#if defined(Q_OS_MAC) && 0
+#if defined(Q_OS_MACOS) && 0
     windowAgent->setSystemButtonAreaCallback([](const QSize &size) {
         constexpr int width = 75;
         return QRect(size.width() - width, 0, width, size.height());
@@ -429,7 +429,7 @@ void MainWindow::installWindowAgent() {
     setMenuWidget(windowBar);
 
 
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
     connect(windowBar, &QWK::WindowBar::pinRequested, this, [this, pinButton](bool pin) {
         if (isHidden() || isMinimized() || isMaximized() || isFullScreen()) {
             return;

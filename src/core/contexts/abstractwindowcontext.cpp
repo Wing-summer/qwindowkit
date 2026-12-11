@@ -96,7 +96,7 @@ namespace QWK {
         m_titleBar = nullptr;
     }
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     void AbstractWindowContext::setSystemButtonAreaCallback(const ScreenRectCallback &callback) {
         m_systemButtonAreaCallback = callback;
         updateSystemButtonArea();
@@ -200,7 +200,7 @@ namespace QWK {
         Q_UNUSED(pos)
     }
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     void AbstractWindowContext::updateSystemButtonArea() {
     }
 #endif

@@ -11,7 +11,7 @@
 
 #if defined(Q_OS_WINDOWS)
 #  include "win32windowcontext_p.h"
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
 #  include "cocoawindowcontext_p.h"
 #elif defined(Q_OS_LINUX) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #  include "qwindowkit_x11.h"
@@ -81,7 +81,7 @@ namespace QWK {
 #else
 #  if defined(Q_OS_WINDOWS)
         return new Win32WindowContext();
-#  elif defined(Q_OS_MAC)
+#  elif defined(Q_OS_MACOS)
         return new CocoaWindowContext();
 #  elif defined(Q_OS_LINUX) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #    ifdef QWK_HAS_WAYLAND_CONTEXT

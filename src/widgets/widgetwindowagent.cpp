@@ -69,7 +69,7 @@ namespace QWK {
 
         d->setup(w, new WidgetItemDelegate());
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         d->setupCocoaWindow();
 #endif
 #if defined(Q_OS_WINDOWS) && QWINDOWKIT_CONFIG(ENABLE_WINDOWS_SYSTEM_BORDERS)
@@ -110,7 +110,7 @@ namespace QWK {
         for (const auto &entry : clearedButtons) {
             Q_EMIT q->systemButtonChanged(entry.first, nullptr);
         }
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         q->setSystemButtonArea(nullptr);
         updateCocoaTitleBar();
 #endif
@@ -124,7 +124,7 @@ namespace QWK {
             Q_EMIT q->systemButtonChanged(entry.first, nullptr);
         }
         Q_EMIT q->titleBarChanged(nullptr);
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         QMetaObject::invokeMethod(
             q,
             [this, q] {

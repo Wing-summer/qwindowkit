@@ -84,7 +84,7 @@ namespace QWK {
         for (const auto &entry : clearedButtons) {
             Q_EMIT q->systemButtonChanged(entry.first, nullptr);
         }
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         q->setSystemButtonArea(nullptr);
 #endif
         Q_EMIT q->titleBarWidgetChanged(static_cast<QQuickItem *>(item));
@@ -97,7 +97,7 @@ namespace QWK {
             Q_EMIT q->systemButtonChanged(entry.first, nullptr);
         }
         Q_EMIT q->titleBarWidgetChanged(nullptr);
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         QMetaObject::invokeMethod(
             q, [q] { q->setSystemButtonArea(nullptr); }, Qt::QueuedConnection);
 #endif

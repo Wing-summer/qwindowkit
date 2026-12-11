@@ -32,7 +32,7 @@ namespace QWK {
         void notifyTitleBarReplaced(QObject *item, const SystemButtonList &clearedButtons) override;
         void notifyTitleBarDestroyed(const SystemButtonList &clearedButtons) override;
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         QPointer<QQuickItem> systemButtonAreaItem;
         std::unique_ptr<QObject> systemButtonAreaItemHandler;
 #endif

@@ -45,7 +45,7 @@ namespace QWK {
 #endif
         Q_INVOKABLE void setHitTestVisible(QQuickItem *item, bool visible = true);
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
         // The system button area APIs are experimental, very likely to change in the future.
         Q_INVOKABLE QQuickItem *systemButtonArea() const;
         Q_INVOKABLE void setSystemButtonArea(QQuickItem *item);
