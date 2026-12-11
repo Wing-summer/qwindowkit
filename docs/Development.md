@@ -183,12 +183,33 @@ The qmsetup prefixes `qm_` and `_qm_` and the helper-internal prefix `_repo_` mu
 
 ## Comments
 
-- Documentation comments of the public interface use qdoc style: `/*! ... */` above the definition in the `.cpp` file, with 4-space indentation inside the block, parsed and published by Doxygen. A class description begins with `\class` and `\brief`, and a declaration without a definition to attach to uses `\fn`. Parameters use `\a`, identifiers use `\c`, and references to other declarations use `\sa`. Documentation comments are not migrated to the LLVM `///` style, and new documentation comments follow the existing ones.
-- Public headers contain no documentation comments. Content that callers act upon belongs in the qdoc block. Implementation rationale is written with `//` inside the implementation, or omitted.
+- Every declaration of the public interface carries a documentation comment in its public header, directly above the declaration, so that the comment is visible in the installed headers and in the tooltips of an IDE. The public interface consists of the installed headers without the `private/` directory. Doxygen parses the comments and publishes the reference documentation.
+- A documentation comment is a `/** ... */` block with the Doxygen commands `@brief`, `@param`, `@return`, `@sa`, `@note`, `@warning`, and `@code` with `@endcode`. A class, an enumeration, every enumerator, every function including signals, every macro, and every property are documented. The `@brief` line of a function begins with a verb, and `@return` states the value for every case. A boolean query states "Returns whether ...". The `.cpp` files contain no documentation comments of the public interface.
+- A comment of more than one line is a `/* ... */` block. Every line inside the block begins with ` *`, and the asterisk of each line, including the closing `*/`, is in the column of the asterisk of the opening `/*`. Consecutive `//` lines are not used. A single-line comment uses either `//` or `/* ... */`.
+- The following example shows both forms:
+
+```cpp
+/**
+ * @brief Sets the title bar widget of the window.
+ *
+ * @param titleBar The title bar, or @c nullptr to remove the title bar.
+ * @sa titleBar()
+ */
+void setTitleBar(QWidget *titleBar);
+
+/*
+ * The release arrives as a non-client message, which Qt ignores, therefore the grab is reset
+ * explicitly.
+ */
+resetQtGrabbedControl(host);
+```
+
+- An implementation comment explains a complex procedure, a behavior that a reader is likely to misread, and a mechanism that the design depends on. Code that states its purpose by itself carries no comment.
+- Every text file in which a comment is possible begins with its copyright lines and the line `SPDX-License-Identifier: Apache-2.0` in the comment syntax of the file. The full license text of QWindowKit appears only in `LICENSE`. `LICENSES/` holds the license texts of the code from which parts of QWindowKit derive, such as `LICENSES/FramelessHelper-MIT.txt`. These files remain verbatim and carry no SPDX header.
 - Comments contain no dashes and do not join clauses with semicolons. A sentence is broken instead. Comments use American spelling.
 - Content that a few words can express is not written as a paragraph. Comments state constraints, ownership, lifetime, and the reason why the implementation can only be as it is. Comments do not repeat what the signature already states, and do not split one sentence into three.
 - Comments are not archaeological. A comment keeps the reason why the current implementation must be as it is, and drops accounts of former implementations and later corrections. Comments that record former implementation errors, and rejected approaches with a clear and important reason, are kept, as described in "Writing Style" of AGENTS.md.
-- Long parts of design rationale belong in `docs/`, not in public qdoc blocks.
+- Long parts of design rationale belong in `docs/`, not in documentation comments.
 - Conventions common to the whole project are written in AGENTS.md or in this document and are not explained again at each place of use.
 
 ## Tests

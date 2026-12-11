@@ -64,9 +64,10 @@ if(QWINDOWKIT_BUILD_DOCUMENTATIONS)
 
     # Q_SIGNALS and Q_SLOTS are defined as themselves, so that Doxygen receives the tokens it
     # recognizes as signal and slot sections instead of their expansion by the Qt headers. The
-    # other macros expand to nothing, because their expansions are member declarations that
-    # Doxygen misreads. The documents linked from the main page are part of the input, so that
-    # Doxygen resolves the links.
+    # Qt and QML macros expand to nothing, because their expansions are member declarations that
+    # Doxygen misreads. Q_OS_MACOS is defined on every platform, so that the published
+    # documentation includes the declarations that exist on macOS only. The documents linked from
+    # the main page are part of the input, so that Doxygen resolves the links.
     qwk_add_doxygen_docs(QWindowKit_RunDoxygen
         NAME "QWindowKit"
         DESCRIPTION "${QWINDOWKIT_DESCRIPTION}"
@@ -86,6 +87,8 @@ if(QWINDOWKIT_BUILD_DOCUMENTATIONS)
             Q_OBJECT=
             Q_GADGET=
             Q_DECLARE_TR_FUNCTIONS=
+            "QML_NAMED_ELEMENT(name)="
+            Q_OS_MACOS
         TAGFILE "${QWINDOWKIT_DOXYGEN_TAGFILE}"
         ${_install_options}
     )

@@ -3,12 +3,15 @@
 
 # Settings of the HTML documentation, read by the Doxyfile that qwk_add_doxygen_docs generates.
 #
-# Every value is taken unchanged from the Doxyfile of qmsetup, which Doxygen 1.9.8 generated, so
-# that the documentation is the same under every Doxygen version as it was with qmsetup. The
-# comments are removed. The settings that depend on the project and on the build tree are absent,
-# because the generated Doxyfile sets them: PROJECT_NAME, PROJECT_NUMBER, PROJECT_BRIEF,
-# OUTPUT_DIRECTORY, INPUT, USE_MDFILE_AS_MAINPAGE, INCLUDE_PATH, PREDEFINED, GENERATE_TAGFILE,
-# HTML_HEADER, HTML_EXTRA_STYLESHEET and HTML_EXTRA_FILES.
+# The values are taken from the Doxyfile of qmsetup, which Doxygen 1.9.8 generated, so that the
+# output does not depend on the defaults of the installed Doxygen version. The comments are
+# removed. Three values differ: FILE_PATTERNS and EXCLUDE_PATTERNS restrict the input to the
+# public headers and the Markdown documents, because the documentation comments are in the public
+# headers, and WARN_NO_PARAMDOC reports undocumented parameters. The settings that depend on the
+# project and on the build tree are absent, because the generated Doxyfile sets them:
+# PROJECT_NAME, PROJECT_NUMBER, PROJECT_BRIEF, OUTPUT_DIRECTORY, INPUT, USE_MDFILE_AS_MAINPAGE,
+# INCLUDE_PATH, PREDEFINED, GENERATE_TAGFILE, HTML_HEADER, HTML_EXTRA_STYLESHEET and
+# HTML_EXTRA_FILES.
 #
 # DOT_MULTI_TARGETS is obsolete since Doxygen 1.9.8 and causes a warning. It is kept because it is
 # valid for older versions and has no effect while HAVE_DOT is NO.
@@ -114,7 +117,7 @@ WARNINGS               = YES
 WARN_IF_UNDOCUMENTED   = YES
 WARN_IF_DOC_ERROR      = YES
 WARN_IF_INCOMPLETE_DOC = YES
-WARN_NO_PARAMDOC       = NO
+WARN_NO_PARAMDOC       = YES
 WARN_IF_UNDOC_ENUM_VAL = NO
 WARN_AS_ERROR          = NO
 WARN_FORMAT            = "$file:$line: $text"
@@ -122,60 +125,14 @@ WARN_LINE_FORMAT       = "at line $line of file $file"
 WARN_LOGFILE           =
 INPUT_ENCODING         = UTF-8
 INPUT_FILE_ENCODING    =
-FILE_PATTERNS          = *.c \
-                         *.cc \
-                         *.cxx \
-                         *.cxxm \
-                         *.cpp \
-                         *.cppm \
-                         *.c++ \
-                         *.c++m \
-                         *.java \
-                         *.ii \
-                         *.ixx \
-                         *.ipp \
-                         *.i++ \
-                         *.inl \
-                         *.idl \
-                         *.ddl \
-                         *.odl \
-                         *.h \
-                         *.hh \
-                         *.hxx \
-                         *.hpp \
-                         *.h++ \
-                         *.ixx \
-                         *.l \
-                         *.cs \
-                         *.d \
-                         *.php \
-                         *.php4 \
-                         *.php5 \
-                         *.phtml \
-                         *.inc \
-                         *.m \
-                         *.markdown \
-                         *.md \
-                         *.mm \
-                         *.dox \
-                         *.py \
-                         *.pyw \
-                         *.f90 \
-                         *.f95 \
-                         *.f03 \
-                         *.f08 \
-                         *.f18 \
-                         *.f \
-                         *.for \
-                         *.vhd \
-                         *.vhdl \
-                         *.ucf \
-                         *.qsf \
-                         *.ice
+FILE_PATTERNS          = *.h \
+                         *.md
 RECURSIVE              = YES
 EXCLUDE                =
 EXCLUDE_SYMLINKS       = NO
-EXCLUDE_PATTERNS       =
+EXCLUDE_PATTERNS       = *_p.h \
+                         */qwindowkit_x11.h \
+                         */qwindowkit_wayland.h
 EXCLUDE_SYMBOLS        =
 EXAMPLE_PATH           =
 EXAMPLE_PATTERNS       = *

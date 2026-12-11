@@ -183,12 +183,33 @@ qmsetup 的 `qm_`、`_qm_` 与 helper 内部的 `_repo_` 前缀不应再出现�
 
 ## 注释
 
-- 公开接口的文档注释采用 qdoc 风格，以 `/*! ... */` 写在 `.cpp` 中定义的上方，块内缩进 4 格，由 Doxygen 解析并发布。类的说明以 `\class` 加 `\brief` 开头，没有定义可以依附的声明使用 `\fn`。参数写 `\a`，标识符写 `\c`，引用其他声明写 `\sa`。不迁移到 LLVM 的 `///` 风格，新增的文档注释与现有的保持一致。
-- 公开头文件中不写文档注释。调用方据以行动的内容写在 qdoc 块中，实现理由以 `//` 写在实现内部，或不写注释。
+- 公开接口的每个声明都在其公开头文件中、紧贴声明的上方带有文档注释，使注释在安装后的头文件与 IDE 的提示中可见。公开接口指安装的头文件，不含 `private/` 目录。Doxygen 解析这些注释并发布参考文档。
+- 文档注释是 `/** ... */` 块，使用 Doxygen 命令 `@brief`、`@param`、`@return`、`@sa`、`@note`、`@warning`，以及成对的 `@code` 与 `@endcode`。类、枚举、每个枚举值、每个函数（包括信号）、每个宏与每个属性都有文档注释。函数的 `@brief` 以动词开头，`@return` 写明每种情况下的返回值。布尔查询写作「返回是否……」（Returns whether ...）。`.cpp` 文件中不写公开接口的文档注释。
+- 超过一行的注释是 `/* ... */` 块。块内每行以 ` *` 开头，每行的星号，包括结尾 `*/` 的星号，与开头 `/*` 的星号位于同一列。不使用连续的 `//` 行。单行注释使用 `//` 或 `/* ... */` 均可。
+- 下例展示两种形式：
+
+```cpp
+/**
+ * @brief Sets the title bar widget of the window.
+ *
+ * @param titleBar The title bar, or @c nullptr to remove the title bar.
+ * @sa titleBar()
+ */
+void setTitleBar(QWidget *titleBar);
+
+/*
+ * The release arrives as a non-client message, which Qt ignores, therefore the grab is reset
+ * explicitly.
+ */
+resetQtGrabbedControl(host);
+```
+
+- 实现注释说明复杂的处理过程、读者容易误解的行为，以及设计所依赖的机制。自身已表明用途的代码不加注释。
+- 每个可以写注释的文本文件都以版权行与 `SPDX-License-Identifier: Apache-2.0` 一行开头，采用该文件的注释语法。QWindowKit 完整的许可证文本只出现在 `LICENSE` 中。`LICENSES/` 存放 QWindowKit 部分代码所源自的项目的许可证文本，例如 `LICENSES/FramelessHelper-MIT.txt`。这些文件保持原文，不加 SPDX 头。
 - 注释中不使用破折号，也不用分号连接从句。应断句处即断句。使用美式拼写。
 - 几个词能说清的内容不写成一段。注释说明约束、所有权、生命周期，以及「为何只能如此实现」。不复述签名已经表明的内容，也不将一句话拆成三句。
 - 不写考古式注释。保留「为何现在必须如此实现」，删除「以前如何、后来修正」。记录曾经的实现错误的注释，以及有明确重要理由而否定的做法，见 AGENTS.zh-CN.md 的「文体」，不在删除之列。
-- 设计理由中篇幅较长的部分写入 `docs/`，不写入公开的 qdoc 块。
+- 设计理由中篇幅较长的部分写入 `docs/`，不写入文档注释。
 - 全项目通用的约定写在 AGENTS.md 或本文档中，不在每个使用处重复解释。
 
 ## 测试

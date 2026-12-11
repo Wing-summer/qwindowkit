@@ -244,20 +244,11 @@ namespace QWK {
         AbstractWindowContext *ctx;
     };
 
-    /*!
-        Returns the widget that acts as the system button area.
-    */
     QWidget *WidgetWindowAgent::systemButtonArea() const {
         Q_D(const WidgetWindowAgent);
         return d->systemButtonAreaWidget;
     }
 
-    /*!
-        Sets the widget that acts as the system button area. The system button will be centered in
-        its area, it is recommended to place the widget in a layout and set a fixed size policy.
-
-        The system button will be visible in the system title bar area.
-    */
     void WidgetWindowAgent::setSystemButtonArea(QWidget *widget) {
         Q_D(WidgetWindowAgent);
         // A destroyed area's QPointer is null, but its handler still needs to be disconnected.
@@ -278,20 +269,11 @@ namespace QWK {
             std::make_unique<SystemButtonAreaWidgetEventFilter>(widget, ctx);
     }
 
-    /*!
-        Returns the the system button area callback.
-    */
     ScreenRectCallback WidgetWindowAgent::systemButtonAreaCallback() const {
         Q_D(const WidgetWindowAgent);
         return d->systemButtonAreaWidget ? nullptr : d->context->systemButtonAreaCallback();
     }
 
-    /*!
-        Sets the the system button area callback, the \c size of the callback is the native title
-        bar size.
-        
-        The system button position will be updated when the window resizes.
-    */
     void WidgetWindowAgent::setSystemButtonAreaCallback(const ScreenRectCallback &callback) {
         Q_D(WidgetWindowAgent);
         setSystemButtonArea(nullptr);
