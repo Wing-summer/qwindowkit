@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Settings of the HTML documentation, read by the Doxyfile that qwk_add_doxygen_docs generates.
 #
 # Every value is taken unchanged from the Doxyfile of qmsetup, which Doxygen 1.9.8 generated, so

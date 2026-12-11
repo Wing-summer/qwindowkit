@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Shared by the consumer build drivers, which run under `cmake -P` and therefore have none of the
 # project's own variables or functions. Nothing in this directory is a test, it is what the tests
 # next to it are written against.

@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Deliberately small discovery substitute, not a Qt ABI or compile/link fixture.
 set(QT_VERSION_MAJOR @FAKE_MAJOR@)
 set(Qt@FAKE_MAJOR@_FOUND TRUE)

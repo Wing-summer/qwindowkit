@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Run with -P and -DDIR=<directory>. Downloads the files of doxygen-awesome-css that the
 # documentation uses into DIR. A file that is already present with the expected checksum is not
 # downloaded again, and one with another checksum is replaced.

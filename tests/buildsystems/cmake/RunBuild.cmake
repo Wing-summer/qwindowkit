@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Configures and builds the CMake consumer project against a staged install tree.
 #
 # cmake -D SOURCE_DIR=... -D INSTALL_PREFIX=... -D QT_PREFIX=... -D WORK_DIR=...

@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Applies the compiler, linker and install RPATH settings of the project to every target defined in
 # a directory and its subdirectories.

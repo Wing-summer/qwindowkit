@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # The qmake half of the build system regression tests. Built out of source by
 # `RunQmakeBuild.cmake` against a staged install tree, which passes `QWK_PREFIX` and `QWK_MODULES`
 # on the command line.

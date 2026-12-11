@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Builds a macOS executable as an application bundle and fills in its Info.plist.
 #

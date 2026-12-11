@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Installed CMake Package Contracts
 
 `buildsystems.qtmajor` generates the production configuration template with Qt 5 and Qt 6 build metadata, for both shared and static packages. Twelve fresh consumer caches test the matching major version alone, both major versions with the wrong one first, and only the wrong major version. The consumers start with a conflicting `QT_VERSION_MAJOR`. The assertions check the selected major version, the public targets, and the Qt 6 private targets required for static links. Configurations with only the wrong major version must fail during the lookup of the matching Qt package.

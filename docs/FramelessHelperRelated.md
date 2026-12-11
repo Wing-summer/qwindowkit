@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # FramelessHelper 2.x
 
 Cross-platform window customization framework for Qt Widgets and Qt Quick. Supports Windows, Linux and macOS.

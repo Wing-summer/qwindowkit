@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Staged in the build output directory, under the same subdirectories they are installed into.
 set(_build_data_dir ${QWINDOWKIT_BUILD_DATA_DIR})
 

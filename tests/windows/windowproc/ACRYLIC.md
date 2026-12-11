@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Acrylic API and Failure Regressions
 
 `windows.acrylic` uses production agents and delegates, native HWNDs, and the production Win32 window context. Shared builds compile the private context implementation into the test, and static builds link it from Core. The test expects 92 passes with Widgets and Quick, or 90 with Widgets alone, and rejects skips and expected failures. The process timeout is 15 seconds and the CTest timeout 20 seconds, under the desktop lock. All hosts and agents have scoped cleanup. Test execution downloads nothing.

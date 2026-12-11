@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 cmake_minimum_required(VERSION 3.19)
 include("${CMAKE_CURRENT_LIST_DIR}/../testing/ConsumerBuildCommon.cmake")
 qwk_require_variables(SOURCE_DIR INSTALL_PREFIX QT_PREFIX WORK_DIR BUILD_CONFIG GENERATOR

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <!--
   The MSBuild half of the build system regression tests. Built by `RunBuild.cmake`, which passes
   the install prefixes, the Qt version and the module and linkage options, and redirects OutDir

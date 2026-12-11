@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Development Notes
 
 **Language:** English | [简体中文](./Development.zh-CN.md)
@@ -53,9 +56,12 @@ A generated file must not be rewritten if its content is unchanged, because ever
 
 ### CMake File Header
 
-Each file begins with a `#[[ ... ]]` block that specifies the calling form and the preconditions. The first line starts with a verb and describes the feature. The calling form follows, with optional arguments in square brackets. The remaining text specifies default values, the resolution of relative paths, the cases without effect, and the reasons for these cases. If the file depends on other files in `cmake/`, a final `Requires` line lists each dependency. `cmake/AddWinRC.cmake` serves as the example:
+Each file begins with its copyright and SPDX lines as `#` comments, followed by a `#[[ ... ]]` block that specifies the calling form and the preconditions. The first line starts with a verb and describes the feature. The calling form follows, with optional arguments in square brackets. The remaining text specifies default values, the resolution of relative paths, the cases without effect, and the reasons for these cases. If the file depends on other files in `cmake/`, a final `Requires` line lists each dependency. `cmake/AddWinRC.cmake` serves as the example:
 
 ```cmake
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Adds Windows version information and an optional icon to an executable or a shared library.
 #

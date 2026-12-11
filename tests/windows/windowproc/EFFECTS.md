@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Windows Effect Failure Contract
 
 `windows.effects` runs production Widgets and Quick agents and delegates against real HWNDs. Component cases substitute only the capability and API boundary of the Win32 window context. Shared builds compile that private implementation into the executable, and static builds link it from Core. The test expects 205 passes with Quick, or 204 with Widgets alone, with no skips or expected failures. The process limit is 15 seconds and the CTest limit 20 seconds, and the test holds the desktop resource lock. Scoped hosts clean up their windows. Test execution downloads no dependencies.

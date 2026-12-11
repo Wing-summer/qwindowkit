@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 import QtQuick 2.15
 import QtQuick.Window 2.15
 import QWindowKit 1.0

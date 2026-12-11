@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Native Window Procedure Regressions
 
 This Windows integration suite uses real QWidget HWNDs, the production Win32 window context, and independently installed predecessor and successor procedures. Each case runs in an isolated child process with an execution deadline of five seconds. The suite requires Widgets, Qt Test, and the native Windows QPA, and is not registered for the Qt fallback context. The suite requires no network, no input injection, no additional test framework, and no change of system settings.

@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Conventions for Working in This Repository
 
 **Language:** English | [简体中文](./docs/AGENTS.zh-CN.md)

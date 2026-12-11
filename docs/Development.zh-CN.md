@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 开发说明
 
 **语言：** 简体中文 | [English](./Development.md)
@@ -53,9 +56,12 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 
 ### CMake 文件头
 
-文件开头以 `#[[ ... ]]` 写明调用形式与使用前提。第一行以动词开头说明功能，其后给出调用形式，可选参数加方括号，再说明默认值、相对路径的解析方式、不生效的情况及其理由。依赖其他 `cmake/` 文件时，最后以 `Requires` 逐一列出。以 `cmake/AddWinRC.cmake` 为例：
+文件开头先以 `#` 注释写出版权行与 SPDX 行，再以 `#[[ ... ]]` 写明调用形式与使用前提。第一行以动词开头说明功能，其后给出调用形式，可选参数加方括号，再说明默认值、相对路径的解析方式、不生效的情况及其理由。依赖其他 `cmake/` 文件时，最后以 `Requires` 逐一列出。以 `cmake/AddWinRC.cmake` 为例：
 
 ```cmake
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Adds Windows version information and an optional icon to an executable or a shared library.
 #

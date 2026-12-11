@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Builds the qmake consumer project against a staged install tree.
 #
 # cmake -D QMAKE_EXECUTABLE=... -D MAKE_PROGRAM=... -D INSTALL_PREFIX=... -D PROJECT_FILE=...

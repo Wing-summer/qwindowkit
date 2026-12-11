@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 set(QWK_EXAMPLES_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Found here, at directory scope. The Qt targets that src/ finds are visible only under src/, and

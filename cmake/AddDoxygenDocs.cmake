@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 get_filename_component(_QWK_DOXYGEN_DIR "${CMAKE_CURRENT_LIST_DIR}/../docs/doxygen" ABSOLUTE)
 set(_QWK_DOXYGEN_COMMANDS_DIR "${CMAKE_CURRENT_LIST_DIR}/doxygen-commands")
 

@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Qt Fallback Cursor Regression
 
 These Windows-only tests select the production `QtWindowContext` through the existing context factory and construct real Widgets and Quick agents with their production delegates. Shared builds compile the unchanged private fallback implementation into the executable, and static builds link the library implementation.

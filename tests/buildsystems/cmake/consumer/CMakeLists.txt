@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # The CMake half of the build system regression tests, configured by `RunBuild.cmake` against a
 # staged install tree. Nothing in this repository adds this directory: it stands on its own, the
 # way a project that consumes the installed package does.

@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Title-Bar Registration Lifetime
 
 `windows.titlebar` uses production Widgets and Quick agents, their real Win32 window context, and visible HWNDs. The test reparents a registered close button and a hit-test exclusion out of their title bar, for Quick in both visual and QObject ownership, and preserves their scene positions. The test then replaces the title bar in three scenarios:

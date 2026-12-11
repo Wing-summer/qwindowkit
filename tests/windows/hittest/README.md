@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Native Hit-Test Regression
 
 The test is built with `QWINDOWKIT_BUILD_TESTS=ON` and at least one of Widgets and Quick, and runs with `ctest --test-dir <build> -C Release -R windows.hittest --output-on-failure`. A second build with `QWINDOWKIT_ENABLE_WINDOWS_SYSTEM_BORDERS=OFF` covers the configuration without system borders. The test requires the native Windows QPA and the production Win32 window context, and is not registered if `QWINDOWKIT_FORCE_QT_WINDOW_CONTEXT=ON`.

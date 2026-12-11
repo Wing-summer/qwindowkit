@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 add_test(NAME testpolicy.timeouts
     COMMAND ${CMAKE_COMMAND}
         "-DBUILD_DIR=${PROJECT_BINARY_DIR}"

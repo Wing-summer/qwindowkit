@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 function(run_step name)
     execute_process(COMMAND ${ARGN} RESULT_VARIABLE result
         OUTPUT_VARIABLE output ERROR_VARIABLE error TIMEOUT 90)

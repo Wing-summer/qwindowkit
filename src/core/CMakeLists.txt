@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 project(QWKCore
     VERSION ${QWINDOWKIT_VERSION}
     LANGUAGES CXX

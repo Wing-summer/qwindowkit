@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 project(QWKExample_QML)
 
 # Qt<major>Quick_VERSION is set by the find_package call of examples/CMakeLists.txt, which looks

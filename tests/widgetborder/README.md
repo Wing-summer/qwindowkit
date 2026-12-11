@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Widgets border lifetime regression
 
 `widgetborder.lifetime` exercises the production Windows Widgets border handler and the shared event dispatcher through the context factory. A recording context requests the Windows 10 workaround on every Windows version and counts calls of `drawWindows10BorderNative()`. The offscreen Qt platform keeps execution independent of the desktop. The test is a component test: it does not verify the automatic workaround selection on Windows 10, native message delivery, or GDI and DWM pixels.

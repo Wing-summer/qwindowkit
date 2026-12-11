@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 # Inspect the generated CTest registrations, including every enabled subdirectory.
 # CTest JSON and string(JSON) are available with the project's CMake 3.19 minimum.
 if(NOT DEFINED BUILD_DIR OR "${BUILD_DIR}" STREQUAL "")

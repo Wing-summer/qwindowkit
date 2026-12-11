@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Adds a library target of QWindowKit, together with its export macros, its output directories,
 # its installation rule, its Windows version resource and its alias.

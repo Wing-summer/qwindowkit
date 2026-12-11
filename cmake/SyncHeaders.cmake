@@ -1,3 +1,6 @@
+# Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+# SPDX-License-Identifier: Apache-2.0
+
 #[[
 # Makes the headers of a source tree available under <name>/ in an include directory of the
 # build tree, and optionally installs them under the same layout.

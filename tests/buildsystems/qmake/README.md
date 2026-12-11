@@ -1,3 +1,6 @@
+<!-- Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware) -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # qmake Installation and Reconfiguration
 
 `buildsystems.qmake` builds and links a consumer against the installed enabled modules, including Quick. The consumer references the exported meta-object of each selected module. The test is not a GUI or runtime test.
