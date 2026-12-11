@@ -32,6 +32,17 @@ The following code has no offline unit test, for the stated reasons:
 
 The resize-edge and cursor branch of `QtWindowContext` is compiled out on macOS. `tst_qtwindowcontext` executes the branch on Windows and Linux, and `tests/fallbackcursor` executes the cursor restoration of both delegates on Windows. On macOS, both tests were verified by temporarily disabling the macOS branch in `qtwindowcontext.cpp` and in the test, and by registering `tests/fallbackcursor` temporarily. `tests/fallbackcursor` contains no Windows API call, but it is registered only on Windows, because its offscreen variant has not been run on Linux.
 
+## Warning and optimization flags on unverified toolchains
+
+**File:** `cmake/ConfigureBuildFlags.cmake`
+**Status:** recorded on 2026-12-11. Measured with Apple Clang 21 and Qt 6.12.1 on macOS only.
+
+On macOS, the shared Debug and Release builds and the static Release build compile without warnings under `-Wall -Wextra -Wpedantic -Werror`, and all 32 tests pass in each build. The exported symbols of the three shared libraries are unchanged by link-time optimization and `-dead_strip`, and the installed static archives contain no LLVM bitcode. The following remains unverified:
+
+- MSVC and clang-cl with `/W4 /WX`, GCC on Linux and MinGW with `-Wall -Wextra -Wpedantic -Werror`, and Clang on Linux. The Windows and Linux implementations are compiled on neither development machine. GCC `-Wextra` includes `-Wcast-function-type`, which can report the conversions of `GetProcAddress` results in the Windows implementation.
+- Link-time optimization and dead code elimination with MSVC, clang-cl, MinGW, and the Linux toolchains. CI builds the Release configuration only in the static MSVC job, where the libraries receive no link-time optimization.
+- The Qt 6.8 and 6.9 headers used by CI, which differ from the measured Qt 6.12.1 headers.
+
 ## Hit-test cases without handling
 
 **File:** `src/quick/quickitemdelegate.cpp`

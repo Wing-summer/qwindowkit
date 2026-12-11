@@ -90,6 +90,26 @@ A function and a non-obvious assignment carry a comment above them that states t
 
 Variable expansions used as arguments are quoted. Paths written to disk at configure time contain no generator expressions. `qwk_configure_target` does not call `find_package`. Checks test the platform instead of the compiler. The reasons are given in "Known Issues".
 
+### Compiler and Linker Flags
+
+`cmake/ConfigureBuildFlags.cmake` applies the warning level, link-time optimization, and dead code elimination to every target of the project, including the examples, the tests, and the targets that Qt creates for the project. The root `CMakeLists.txt` defers the call to the end of the root directory, because a target created after the call receives none of the settings. All settings are private and do not reach the exported targets. The settings are not configurable from outside the project.
+
+| Setting | Targets | Configurations | MSVC and clang-cl | Other compilers |
+|---|---|---|---|---|
+| Warning level | All compiled targets | All | `/W4` | `-Wall -Wextra -Wpedantic` |
+| Warnings as errors | All compiled targets | All | `/WX` | `-Werror` |
+| Link-time optimization | Executables, shared libraries, module libraries | Release, MinSizeRel | `INTERPROCEDURAL_OPTIMIZATION` | `INTERPROCEDURAL_OPTIMIZATION` |
+| Dead code elimination | Executables, shared libraries, module libraries | Release, MinSizeRel | `/Gy /Gw`, `/OPT:REF` | `-ffunction-sections -fdata-sections`, `-Wl,--gc-sections` |
+
+- Clang receives the same warning set as GCC. `-Weverything` is not used, because it enables warnings that contradict each other, such as `-Wc++98-compat`. `/Wall` of MSVC is not used either, because it enables informational warnings about optimizer decisions and structure padding, such as C4710 and C4820.
+- On macOS, the dead code elimination consists of `-Wl,-dead_strip` alone, because the Mach-O linker removes unreferenced symbols without separate sections. A Clang with the GNU command line that targets the MSVC ABI receives `-Wl,/OPT:REF` instead of `-Wl,--gc-sections`, because it links with lld-link.
+- Static libraries and object libraries receive no link-time optimization, because an installed archive or object file that contains the intermediate code of the optimizer can only be linked by the same compiler version. The dead code flags are restricted to the same target types.
+- `check_ipo_supported` checks at configure time whether the compiler and the linker support link-time optimization. If the check fails, the configuration reports the reason and continues without link-time optimization.
+- The flags depend on the command-line syntax instead of the platform, therefore the function tests `MSVC`, which CMake sets for every compiler with the command line of cl, including clang-cl. This is the exception to the rule that checks test the platform.
+- The include directories of the imported Qt targets are system directories, and the fallback private header directories of `qwk_configure_target` are added as system directories as well, so that warnings inside the Qt headers are not reported as errors.
+
+Symbol visibility is set in the root `CMakeLists.txt`: `CMAKE_CXX_VISIBILITY_PRESET` is `hidden` and `CMAKE_VISIBILITY_INLINES_HIDDEN` is on for every target of the project. The `.mm` files are compiled as C++ and receive the same flags. MSVC exports only symbols marked with `__declspec(dllexport)`. MinGW receives `-fvisibility=hidden` and `-fno-keep-inline-dllexport`, and its linker exports only the marked symbols if at least one symbol is marked. A symbol is exported only through the export macros described in "Export Macros".
+
 ### Install Layout
 
 The install layout is a commitment to consumers. Downstream `find_package`, `.pri`, and `.props` depend on the paths in the install tree. After a change to the build system, the install tree must therefore be compared file by file. A successful build alone is not sufficient.
@@ -102,6 +122,9 @@ The install layout is a commitment to consumers. Downstream `find_package`, `.pr
 - PImpl follows the Qt pattern of `Q_DECLARE_PRIVATE` with `d_ptr`.
 - Platform-specific implementations reside in their own files instead of accumulating `#ifdef` blocks in one file. Small components shared across platforms reside in `src/core/shared/`.
 - clang-format handles the formatting: 100 columns, 4-space indentation, and indentation inside namespaces. Code is not formatted by hand. clang-format runs only on changed files, and `sed -i` is never applied to a whole directory.
+- macOS checks use `Q_OS_MACOS`. Qt 6.12 deprecates `Q_OS_MAC`, and the deprecation warning is an error, because warnings are errors. `Q_OS_MACOS` exists since Qt 5.8.
+- A global static without constructor arguments is declared with `Q_GLOBAL_STATIC_WITH_ARGS(<type>, <name>, ())`, which is the expansion of `Q_GLOBAL_STATIC(<type>, <name>)` in Qt 5 and Qt 6. `Q_GLOBAL_STATIC(<type>, <name>)` passes no argument for the variadic parameter of the Qt 6 macro, which Apple Clang 21 reports under `-Wpedantic` as `-Wvariadic-macro-arguments-omitted`.
+- An identifier used only on some platforms is declared inside the same preprocessor condition as its uses, because `-Wunused` reports the declaration on the other platforms.
 
 ### Export Macros
 
@@ -196,7 +219,7 @@ CI checks that every test expected on the platform of the job has registered bef
 - **`out/include/QWKCore/` in the build tree holds both the forwarding headers and `qwkconfig.h`.** `qwk_sync_headers` deletes only the forwarding headers written in its previous run and never clears the directory. The former `qm_sync_include(... FORCE)` deleted the whole directory, which deleted `qwkconfig.h` and rewrote it at every configure, causing 6 translation units to recompile after every reconfigure.
 - **Paths written to disk at configure time must not contain generator expressions**, because the generated directory names otherwise contain angle brackets. The default `QMSETUP_BUILD_DIR` of qmsetup contained `$<CONFIG>`, which once required reverting a branch. The forwarding headers, the configuration header, and the qmake and MSBuild files under `QWINDOWKIT_BUILD_DIR` are all written at configure time. The root `CMakeLists.txt` therefore rejects a value that contains generator expressions.
 - **`qwk_configure_target` is a function and must not call `find_package`.** The Qt 5 private header directory variables exist only in the scope of the `find_package` call that creates the corresponding target. A lookup inside a function loses the variables when the function returns but keeps the target. A second target therefore neither repeats the lookup nor obtains the variables. Qt modules are found in the directory scope of the directory that uses them or of one of its parents: the libraries in `src/conf.cmake`, the examples in `examples/CMakeLists.txt`, and the tests in `tests/buildsystems/CMakeLists.txt`. The imported targets and `QT_VERSION_MAJOR` found in `src/` do not propagate to sibling directories, therefore each of the three locations performs its own lookup. `qwk_configure_target` reports an error for a module in `QT_LINKS` that is not found, and falls back to the private header directories if a Private module is not found.
-- **CMake checks must test the platform instead of the compiler.** If clang targets `x86_64-pc-windows-msvc`, both `MSVC` and `MINGW` are false in CMake, and non-Windows options in an `else()` branch are applied incorrectly.
+- **CMake checks must test the platform instead of the compiler.** If clang targets `x86_64-pc-windows-msvc`, both `MSVC` and `MINGW` are false in CMake, and non-Windows options in an `else()` branch are applied incorrectly. Compiler flags are the exception, because they depend on the command-line syntax. `cmake/ConfigureBuildFlags.cmake` therefore tests `MSVC` for the syntax and the platform for the linker.
 - **On Windows, CMake `file(WRITE)` writes CRLF in text mode, and `file(READ)` converts the line endings back to LF.** The read-and-compare of generated files therefore still holds on Windows, and the generated headers and the output of `qmcorecmd` are CRLF as well. A comparison of two generated files must apply the same line-ending handling to both sides.
 
 ### Windows Toolchain
