@@ -3,11 +3,11 @@
 
 # Windows Effect Failure Contract
 
-`windows.effects` runs production Widgets and Quick agents and delegates against real HWNDs. Component cases substitute only the capability and API boundary of the Win32 window context. Shared builds compile that private implementation into the executable, and static builds link it from Core. The test expects 205 passes with Quick, or 204 with Widgets alone, with no skips or expected failures. The process limit is 15 seconds and the CTest limit 20 seconds, and the test holds the desktop resource lock. Scoped hosts clean up their windows. Test execution downloads no dependencies.
+`windows.effects` runs production Widgets and Quick agents and delegates against real HWNDs. Component cases substitute only the capability and API boundary of the Win32 window context. Shared builds compile that private implementation into the executable, and static builds link it from Core. The test requires the number of passes defined in `CMakeLists.txt`, with no skips or expected failures. The process limit is 15 seconds and the CTest limit 20 seconds, and the test holds the desktop resource lock. Scoped hosts clean up their windows. Test execution downloads no dependencies.
 
 ## Component Coverage
 
-- Mica, Mica Alt, legacy Mica, blur, dark mode, and border color: enabling and disabling (two colors for border color), both previous states, setter rejection, cache preservation, and explicit retry. Boolean removal is included. Removal of an invalid border color retains the existing rejection behavior.
+- Mica, Mica Alt, legacy Mica, blur, dark mode, and border color: enabling and disabling (two colors for border color), both previous states, setter rejection, cache preservation, and explicit retry. Boolean removal is included. Removal of the border color is rejected, because an invalid value is not a color.
 - Material margin failures, failed restoration, previously successful negative margins, rejection of the first write, and unavailable backdrop capability.
 - Successful and failed HWND replay, updates of the same key, HWND replacement, and context deletion during setters and margin calls.
 - Cross-material reentry, including Acrylic as caller and callee, failed inner material requests, and failed setters whose callback writes newer extra margins.
@@ -16,7 +16,7 @@ These tests assert public results, the cache, and controlled side effects. The l
 
 ## Native Coverage and Limits
 
-Widgets and Quick call the real APIs for enabling, disabling, recreation, and switching between Mica, Mica Alt, and Acrylic. Mica, Mica Alt, Acrylic, and dark mode are read back through DWM. Blur checks the policy payload accepted by the real composition setter. Border color checks the payload accepted by the real DWM setter, because on build 26200, measured by the author of the `safe-fixes` branch, the getter returned E_INVALIDARG despite a successful setter. Neither accepted payload checks nor DWM readback establish the correctness of rendered pixels.
+Widgets and Quick call the real APIs for enabling, disabling, recreation, and switching between Mica, Mica Alt, and Acrylic. Mica, Mica Alt, Acrylic, and dark mode are read back through DWM. Blur checks the policy payload accepted by the real composition setter. Border color checks the payload accepted by the real DWM setter, because on build 26200 the getter returned E_INVALIDARG despite a successful setter. Neither accepted payload checks nor DWM readback establish the correctness of rendered pixels.
 
 No case here verifies physical input, material appearance, theme or accessibility changes, the native branches of Windows 7, 8, and 10, or native Mica 1029 on build 22000. These platform and visual acceptance checks remain separate. The tests require no network, but this suite does not enforce network isolation independently.
 
@@ -24,7 +24,7 @@ No case here verifies physical input, material appearance, theme or accessibilit
 
 Mica, Mica Alt, and blur apply the margins before their effect setter. A failed initial margin call leaves the effect untouched. A rejected setter restores the last successfully applied QWK margins, unless a callback applied newer margins. A failed restoration returns false and emits a warning, and no requested value is committed. The previously cached value can then differ from the native margins. Margin tracking cannot account for direct DWM margin writes by an application.
 
-Old Mica retains `_DWMWA_MICA_EFFECT = 1029` for enabling and disabling. Acrylic retains its path with `WCA_ACCENT_POLICY = 19`, state `4`, and luminosity flags `482`. The left-only `QMargins(65536, 0, 0, 0)` material workaround is retained. The `DwmEnableBlurBehindWindow` path for versions before Windows 8 still exists and now checks the HRESULT. Neither private material has a new getter prerequisite.
+Old Mica retains `_DWMWA_MICA_EFFECT = 1029` for enabling and disabling. Acrylic retains its path with `WCA_ACCENT_POLICY = 19`, state `4`, and luminosity flags `482`. The left-only `QMargins(65536, 0, 0, 0)` material workaround is retained. The `DwmEnableBlurBehindWindow` path for versions before Windows 8 checks the HRESULT. Neither private material requires a getter.
 
 Dark mode first checks the per-window DWM write, then updates the existing process-wide menu policy and flushes the themes. The app-mode functions return prior policy values, not HRESULT success codes. Border color propagates the failure of the DWM setter directly.
 

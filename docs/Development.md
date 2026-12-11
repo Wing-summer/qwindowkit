@@ -228,6 +228,8 @@ resetQtGrabbedControl(host);
 | `tests/windows/`, `tests/widgetborder/`, `tests/quickborder/`, `tests/fallbackcursor/` | Native integration tests with real HWNDs and the Windows QPA | Windows |
 | `tests/manual/` | Manual acceptance procedures for behavior that requires real Cocoa input | macOS, manual |
 
+The directory of a suite documents its cases, its limits and its commands in `README.md` and in the documents that the README links. These documents are the only description of the suite.
+
 The unit and component tests carry the `fast` label, and the `qwk_fast_unit_tests` target builds only them. Each test runner requires the exact number of passes, including initialization and cleanup, and rejects skips and expected failures, therefore a lost test function or data row fails. The stages of the qmake reconfiguration chain carry the `reconfigure` label, and CI runs them in a separate step. `testpolicy.timeouts` requires an explicit `TIMEOUT` greater than 0 and at most 600 seconds for every registered test.
 
 CI checks that every test expected on the platform of the job has registered before the test step runs. A new test that registers unconditionally on a platform is added to the corresponding list in `.github/workflows/ci.yml`.

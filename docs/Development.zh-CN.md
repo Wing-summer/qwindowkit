@@ -228,6 +228,8 @@ resetQtGrabbedControl(host);
 | `tests/windows/`、`tests/widgetborder/`、`tests/quickborder/`、`tests/fallbackcursor/` | 使用真实 HWND 与 Windows QPA 的原生集成测试 | Windows |
 | `tests/manual/` | 需要真实 Cocoa 输入的行为的手动验收步骤 | macOS，手动 |
 
+各测试集的目录以 `README.md` 及其链接的文档说明用例、限制与命令。这些文档是该测试集唯一的说明。
+
 单元测试与组件测试带有 `fast` 标签，`qwk_fast_unit_tests` 目标只构建这些测试。每个测试的运行脚本要求精确的通过数（包括初始化与清理），并拒绝跳过和预期失败，因此丢失测试函数或数据行会导致失败。qmake 重新配置链的各阶段带有 `reconfigure` 标签，CI 在单独的步骤中运行它们。`testpolicy.timeouts` 要求每个已注册的测试都显式设置大于 0 且不超过 600 秒的 `TIMEOUT`。
 
 CI 在运行测试之前检查该任务所在平台上应注册的每个测试均已注册。在某平台上无条件注册的新测试需加入 `.github/workflows/ci.yml` 中对应的列表。
