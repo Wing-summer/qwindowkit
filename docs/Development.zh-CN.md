@@ -92,14 +92,21 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 
 ### 编译与链接参数
 
-`cmake/ConfigureBuildFlags.cmake` 为项目的每个目标设置警告等级、链接时优化与死代码去除，包括示例、测试以及 Qt 为本项目创建的目标。根目录的 `CMakeLists.txt` 将该调用延迟到根目录处理结束时执行，因为调用之后创建的目标得不到任何设置。所有设置均为私有，不进入导出的目标。这些设置不能从项目外部配置。
+`cmake/ConfigureBuildFlags.cmake` 为项目的每个目标设置警告等级、语言一致性参数、链接时优化、死代码去除与安装 RPATH，包括示例、测试以及 Qt 为本项目创建的目标。根目录的 `CMakeLists.txt` 将该调用延迟到根目录处理结束时执行，因为调用之后创建的目标得不到任何设置。所有设置均为私有，不进入导出的目标。这些设置不能从项目外部配置。
 
 | 设置 | 目标 | 配置 | MSVC 与 clang-cl | 其他编译器 |
 |---|---|---|---|---|
+| 符号可见性与位置无关代码 | 所有需要编译的目标 | 全部 | 无 | `<LANG>_VISIBILITY_PRESET`、`VISIBILITY_INLINES_HIDDEN`、`POSITION_INDEPENDENT_CODE` |
 | 警告等级 | 所有需要编译的目标 | 全部 | `/W4` | `-Wall -Wextra -Wpedantic` |
 | 警告视为错误 | 所有需要编译的目标 | 全部 | `/WX` | `-Werror` |
+| 一致性与源文件编码 | 所有需要编译的目标 | 全部 | `/permissive- /utf-8` | 无 |
+| 链接器清单 | 可执行程序、动态库、模块库 | 全部 | `/manifest:no` | 无 |
 | 链接时优化 | 可执行程序、动态库、模块库 | Release、MinSizeRel | `INTERPROCEDURAL_OPTIMIZATION` | `INTERPROCEDURAL_OPTIMIZATION` |
-| 死代码去除 | 可执行程序、动态库、模块库 | Release、MinSizeRel | `/Gy /Gw`、`/OPT:REF` | `-ffunction-sections -fdata-sections`、`-Wl,--gc-sections` |
+| 死代码去除 | 可执行程序、动态库、模块库 | Release、MinSizeRel | `/Gy /Gw /Zc:inline`、`/OPT:REF /OPT:ICF /OPT:LBR` | `-ffunction-sections -fdata-sections`、`-Wl,--gc-sections` |
+| 安装 RPATH | Unix 平台上的可执行程序、动态库、模块库 | 全部 | 无 | `$ORIGIN` 或 `@loader_path`，相对于库目录 |
+
+- 编译选项以 `$<COMPILE_LANGUAGE:...>` 限定于 C、C++、Objective-C 与 Objective-C++ 源文件，因为 CMake 会把目标的编译选项传给该目标的所有语言，而 `qwk_add_win_rc` 在 Windows 上为动态库与示例加入资源文件。2026-12-11 以汇编源文件所做的探测确认：未限定的选项会传到汇编器，限定后的选项不会。
+- `/OPT:ICF` 合并机器码相同的函数，合并后的函数共用一个地址。因此，若两个函数的函数体可能编译为相同的代码，项目代码不得以地址区分这两个函数。
 
 - Clang 与 GCC 使用相同的警告集合。不使用 `-Weverything`，因为它会开启相互矛盾的警告，例如 `-Wc++98-compat`。同样不使用 MSVC 的 `/Wall`，因为它会开启报告优化器决策与结构体填充的提示性警告，例如 C4710 与 C4820。
 - macOS 上的死代码去除只有 `-Wl,-dead_strip`，因为 Mach-O 链接器无需独立的段即可移除未被引用的符号。以 MSVC ABI 为目标、使用 GNU 命令行的 Clang 以 lld-link 链接，因此使用 `-Wl,/OPT:REF` 而非 `-Wl,--gc-sections`。
@@ -108,7 +115,13 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 - 这些参数取决于命令行语法而非平台，因此该函数判断 `MSVC`，CMake 对所有使用 cl 命令行的编译器（包括 clang-cl）都设置该变量。这是「判断平台而非编译器」这一规则的例外。
 - 导入的 Qt 目标的包含目录是系统目录，`qwk_configure_target` 的私有头回退目录同样以系统目录加入，使 Qt 头文件中的警告不被报告为错误。
 
-符号可见性在根目录的 `CMakeLists.txt` 中设置：项目的每个目标的 `CMAKE_CXX_VISIBILITY_PRESET` 为 `hidden`，`CMAKE_VISIBILITY_INLINES_HIDDEN` 为开启。`.mm` 文件按 C++ 编译，得到相同的参数。MSVC 只导出标记为 `__declspec(dllexport)` 的符号。MinGW 得到 `-fvisibility=hidden` 与 `-fno-keep-inline-dllexport`，并且只要至少有一个符号被标记，其链接器就只导出被标记的符号。符号只通过「导出宏」中所述的导出宏导出。
+安装 RPATH 以相对于二进制文件的路径定位 `CMAKE_INSTALL_LIBDIR` 中的库，使安装树可以整体移动。动态库在 ELF 平台上得到 `$ORIGIN`，在 macOS 上得到 `@loader_path`，因为项目的库安装在同一个目录中。可执行程序得到从 `CMAKE_INSTALL_BINDIR` 到 `CMAKE_INSTALL_LIBDIR` 的路径，macOS 应用程序包中的可执行程序得到从 `Contents/MacOS` 出发的路径。安装 RPATH 不含 Qt 的目录，因为构建时无法得知 Qt 在目标机器上的位置。父项目或缓存中定义的 `CMAKE_INSTALL_RPATH` 优先。构建树保留 CMake 的绝对构建 RPATH。
+
+项目支持单配置与多配置生成器，包括 Ninja Multi-Config。依赖配置的设置使用 `$<CONFIG>` 而非 `CMAKE_BUILD_TYPE`，输出目录不含生成器表达式，CMake 因此为每个配置追加各自的目录。CI 以 MSVC 构建 Ninja Multi-Config 的两个配置，并测试 Release 配置。
+
+这些设置是目标属性与目标选项，而非根目录 `CMakeLists.txt` 中的全局变量与全局参数，使以子目录方式加入 QWindowKit 的父项目保留自己的设置。根目录的 `CMakeLists.txt` 只设置库的命名约定与默认构建类型，因为 `share/install.cmake` 读取 `CMAKE_DEBUG_POSTFIX` 生成 qmake 与 MSBuild 文件。`/manifest:no` 放在目标自身的链接选项之前，即原全局链接参数所在的位置，因为 `qwk_add_win_manifest` 在 Visual Studio 生成器下添加 `/manifest`，而靠后的选项优先。
+
+可见性预设同时为 C、C++、Objective-C 与 Objective-C++ 设置。在 Apple 平台上，根目录的 `CMakeLists.txt` 启用 OBJCXX 语言，因为 `.mm` 源文件是 Objective-C++。未启用该语言时，CMake 以 C++ 的规则编译 `.mm` 源文件，而父项目的 `enable_language(OBJCXX)` 会改变它们的编译方式。MSVC 只导出标记为 `__declspec(dllexport)` 的符号。MinGW 得到 `-fvisibility=hidden` 与 `-fno-keep-inline-dllexport`，并且只要至少有一个符号被标记，其链接器就只导出被标记的符号。符号只通过「导出宏」中所述的导出宏导出。
 
 ### 安装布局
 
@@ -220,6 +233,7 @@ CI 在运行测试之前检查该任务所在平台上应注册的每个测试�
 - **configure 期写入磁盘的路径不能含生成器表达式**，否则生成名称中带尖括号的目录。qmsetup 的 `QMSETUP_BUILD_DIR` 默认含 `$<CONFIG>`，曾因此需要回退分支。`QWINDOWKIT_BUILD_DIR` 下的转发头、配置头与 qmake、MSBuild 文件都在 configure 期写出，因此根目录对含生成器表达式的值报错。
 - **`qwk_configure_target` 是 function，其中不得调用 `find_package`。** Qt 5 的私有头目录变量只存在于创建其目标的那一次 `find_package` 的作用域中。在 function 中查找时，变量随 function 返回而消失，目标却保留，第二个目标因此既不再查找，也取不到这些变量。Qt 的模块在使用它的目录或其上级目录的目录作用域中查找：库在 `src/conf.cmake`，示例在 `examples/CMakeLists.txt`，测试在 `tests/buildsystems/CMakeLists.txt`。`src/` 中找到的导入目标与 `QT_VERSION_MAJOR` 不传到同级目录，因此三处各自查找。`qwk_configure_target` 对 `QT_LINKS` 中未找到的模块报错，Private 模块未找到时改用私有头目录。
 - **CMake 中判断平台而非编译器。** clang 以 `x86_64-pc-windows-msvc` 为目标时，CMake 的 `MSVC` 与 `MINGW` 均为假，写在 `else()` 分支中的非 Windows 选项会被错误地应用。编译参数是例外，因为它们取决于命令行语法。因此 `cmake/ConfigureBuildFlags.cmake` 以 `MSVC` 判断语法，以平台判断链接器。
+- **`check_ipo_supported` 拒绝 OBJCXX，`INTERPROCEDURAL_OPTIMIZATION` 也不作用于 OBJCXX 源文件。** `LANGUAGES` 中含 OBJCXX 时，该检查报告 `language(s) 'OBJCXX' not supported`，从而对所有语言都报告不支持。`cmake/ConfigureBuildFlags.cmake` 曾有一个版本传入全部已启用的语言，使整个 Release 构建失去链接时优化，而测试仍然全部通过。只设置该属性时，`.mm` 源文件编译时不带 `-flto`。因此该函数只检查 C++，并为 OBJCXX 源文件显式添加 `CMAKE_OBJCXX_COMPILE_OPTIONS_IPO`。修改该函数后，须统计 `compile_commands.json` 中的 `-flto` 参数加以确认，因为测试无法发现链接时优化的缺失。
 - **CMake 的 `file(WRITE)` 在 Windows 上以文本模式写出 CRLF，`file(READ)` 读回时还原为 LF。** 因此生成文件的「读取并比较」在 Windows 上仍然成立，生成的头文件与 `qmcorecmd` 的输出同样是 CRLF。比较两个生成文件的内容时，须对两侧做同样的行尾处理。
 
 ### Windows 工具链

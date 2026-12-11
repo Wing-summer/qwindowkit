@@ -40,7 +40,10 @@ The resize-edge and cursor branch of `QtWindowContext` is compiled out on macOS.
 On macOS, the shared Debug and Release builds and the static Release build compile without warnings under `-Wall -Wextra -Wpedantic -Werror`, and all 32 tests pass in each build. The exported symbols of the three shared libraries are unchanged by link-time optimization and `-dead_strip`, and the installed static archives contain no LLVM bitcode. The following remains unverified:
 
 - MSVC and clang-cl with `/W4 /WX`, GCC on Linux and MinGW with `-Wall -Wextra -Wpedantic -Werror`, and Clang on Linux. The Windows and Linux implementations are compiled on neither development machine. GCC `-Wextra` includes `-Wcast-function-type`, which can report the conversions of `GetProcAddress` results in the Windows implementation.
-- Link-time optimization and dead code elimination with MSVC, clang-cl, MinGW, and the Linux toolchains. CI builds the Release configuration only in the static MSVC job, where the libraries receive no link-time optimization.
+- Link-time optimization and dead code elimination with MSVC, clang-cl, MinGW, and the Linux toolchains. Among the shared builds, CI builds the Release configuration only with MSVC through Ninja Multi-Config. No CI job builds a Release configuration with clang-cl, MinGW, or the Linux toolchains.
+- `/OPT:LBR` with lld-link. Microsoft documents the option for ARM targets only. Whether lld-link accepts it, and whether CMake links clang-cl with lld-link or with link.exe on the runner, has not been checked.
+- The resource compiler with the compile options restricted by `$<COMPILE_LANGUAGE:...>`. The restriction was verified with an assembly source on macOS only.
+- The `$ORIGIN` install RPATH on Linux. The relative path computation was verified on macOS with `@loader_path`, for executables, application bundles, and shared libraries, and for `CMAKE_INSTALL_LIBDIR` values `lib` and `lib64`.
 - The Qt 6.8 and 6.9 headers used by CI, which differ from the measured Qt 6.12.1 headers.
 
 ## Hit-test cases without handling
