@@ -10,7 +10,7 @@
 #
 # Every executable, library and object library receives the highest regular warning level of its
 # compiler, and warnings are errors. Compilers with the command line of MSVC, which include
-# clang-cl, receive /W4 /WX together with /utf-8. The other compilers receive
+# clang-cl, receive /W4 /WX together with /permissive- and /utf-8. The other compilers receive
 # -Wall -Wextra -Wpedantic -Werror, the same set for GCC and Clang. -Weverything of Clang is not
 # used, because it enables warnings that contradict each other, such as -Wc++98-compat. The compile
 # options apply to C, C++, Objective-C and Objective-C++ sources only, because CMake passes the
@@ -35,7 +35,7 @@ function(qwk_configure_build_flags _dir)
     _qwk_configure_build_flags_collect("${_dir}" _targets)
 
     if(MSVC)
-        set(_compile_flags /W4 /WX /utf-8)
+        set(_compile_flags /W4 /WX /permissive- /utf-8)
     else()
         set(_compile_flags -Wall -Wextra -Wpedantic -Werror)
     endif()
@@ -47,8 +47,8 @@ function(qwk_configure_build_flags _dir)
     set(_dce_link_flags)
 
     if(MSVC)
-        set(_dce_compile_flags /Gy /Gw)
-        set(_dce_link_flags /OPT:REF)
+        set(_dce_compile_flags /Gy /Gw /Zc:inline)
+        set(_dce_link_flags /OPT:REF /OPT:ICF /OPT:LBR)
     elseif(APPLE)
         set(_dce_link_flags -Wl,-dead_strip)
     elseif(WIN32 AND NOT MINGW)
