@@ -22,7 +22,7 @@
 - 在不受支持的 `QDockWidget` 上设置窗口代理时输出警告。
 - `windowAttribute()` 可以从 QML 调用，QML 可以读回自己设置的窗口属性。
 - 命中测试改按 Qt 实际投递鼠标输入的区域判断：Qt Quick 元素按包含祖先在内的完整变换以及 containment mask 判断；控件按自身及所有祖先的矩形与遮罩判断。
-- 命中测试忽略禁用的 hit-test visible 控件、设置了 `Qt::WA_TransparentForMouseEvents` 的控件，以及系统按钮位于标题栏之外的部分。没有标题栏的窗口没有系统按钮，全透明的控件仍然参与命中测试。完整规则见教程。
+- 命中测试忽略禁用的 hit-test visible 控件、设置了 `Qt::WA_TransparentForMouseEvents` 的控件，以及系统按钮位于标题栏之外的部分。没有标题栏的窗口没有系统按钮，全透明的控件仍然参与命中测试。完整规则见用户手册与 API 参考。
 - 构建不再依赖 qmsetup 子模块。输出目录通过 `QWINDOWKIT_BUILD_DIR` 或各个 `QWINDOWKIT_BUILD_*_DIR` 变量设置，测试通过 `QWINDOWKIT_BUILD_TESTS` 启用。(#257)
 - 所有目标以编译器的最高常规警告等级编译，即 `/W4` 或 `-Wall -Wextra -Wpedantic`，并将警告视为错误。Release 与 MinSizeRel 配置下的动态库与可执行程序启用链接时优化与死代码去除。MSVC 与 clang-cl 以 `/permissive-` 与 `/utf-8` 编译，并在这些配置下另外使用 `/Zc:inline`、`/OPT:ICF` 与 `/OPT:LBR`。
 - 在 Unix 平台上，安装的动态库与可执行程序带有相对于自身位置的 RPATH，即 `$ORIGIN` 或 `@loader_path`，用以找到 `CMAKE_INSTALL_LIBDIR` 中的库。此前安装的 macOS 库不带 RPATH。调用方的 `CMAKE_INSTALL_RPATH` 优先，此前在 Linux 上会被替换。

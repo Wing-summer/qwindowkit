@@ -20,9 +20,9 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 | `cmake` | 构建函数，一个文件提供一项功能 |
 | `share` | 面向不使用 CMake 的用户的集成文件，即 qmake 的 `.pri` 与 Visual Studio 的 `.props`，由 `share/install.cmake` 在安装时生成 |
 | `examples` | 可运行的示例，使用其自身的 `qwk_add_example`，不经过 `src/` 的构建函数 |
-| `tests/buildsystems` | 消费者构建测试，见「测试」 |
-| `tests/auto`、`tests/manual` | 尚为空，留给库自身的用例 |
-| `docs` | 教程、待办事项与本文档 |
+| `tests` | 测试，见「测试」 |
+| `LICENSES` | QWindowKit 部分代码所源自的项目的许可证文本 |
+| `docs` | 用户手册、待办事项、更新日志的译本与本文档 |
 
 日常构建不涉及 `share/` 中的文件，只有 `tests/buildsystems/` 使用这些文件。
 
@@ -175,7 +175,7 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 | 成员 | 小驼峰 | `systemButtonAreaWidget` |
 | 私有头文件 | 以 `_p.h` 结尾 | `widgetwindowagent_p.h` |
 | `cmake/` 中的文件 | 大驼峰，以功能命名 | `AddWinRC.cmake` |
-| `docs/` 中的文档 | 大驼峰，可带 `.<lang>` 后缀。`TODO.md`、`README.<lang>.md` 与 `AGENTS.<lang>.md` 除外 | `VisualStudioGuide.md`、`Tutorial.md`、`Tutorial.zh-CN.md` |
+| `docs/` 中的文档 | 大驼峰，可带 `.<lang>` 后缀。`TODO.md`、`README.<lang>.md` 与 `AGENTS.<lang>.md` 除外 | `UserManual.md`、`UserManual.zh-CN.md` |
 
 `<lang>` 为语言标签，例如 `zh-CN`。不带语言标签的文档为英文版。
 

@@ -65,13 +65,20 @@ if(QWINDOWKIT_BUILD_DOCUMENTATIONS)
     # Q_SIGNALS and Q_SLOTS are defined as themselves, so that Doxygen receives the tokens it
     # recognizes as signal and slot sections instead of their expansion by the Qt headers. The
     # other macros expand to nothing, because their expansions are member declarations that
-    # Doxygen misreads.
+    # Doxygen misreads. The documents linked from the main page are part of the input, so that
+    # Doxygen resolves the links.
     qwk_add_doxygen_docs(QWindowKit_RunDoxygen
         NAME "QWindowKit"
         DESCRIPTION "${QWINDOWKIT_DESCRIPTION}"
         MAINPAGE ../README.md
         OUTPUT_DIR ${QWINDOWKIT_BUILD_DOC_DIR}
-        INPUT ${QWINDOWKIT_ENABLED_SUBDIRECTORIES}
+        INPUT
+            ${QWINDOWKIT_ENABLED_SUBDIRECTORIES}
+            ../docs/README.zh-CN.md
+            ../docs/UserManual.md
+            ../docs/UserManual.zh-CN.md
+            ../CHANGELOG.md
+            ../docs/CHANGELOG.zh-CN.md
         TARGETS ${_doc_targets}
         PREDEFINED
             Q_SIGNALS=Q_SIGNALS
