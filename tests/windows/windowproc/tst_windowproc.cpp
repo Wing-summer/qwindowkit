@@ -86,6 +86,12 @@ namespace {
         return reinterpret_cast<WNDPROC>(::GetWindowLongPtrW(hwnd, GWLP_WNDPROC));
     }
 
+    // QCOMPARE passes pointers as const volatile void *, and GCC rejects that implicit
+    // conversion for function pointers.
+    const void *address(WNDPROC proc) {
+        return reinterpret_cast<const void *>(proc);
+    }
+
     WNDPROC replace(HWND hwnd, WNDPROC proc) {
         return reinterpret_cast<WNDPROC>(
             ::SetWindowLongPtrW(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(proc)));
@@ -154,24 +160,24 @@ private Q_SLOTS:
         if (scenario == "detach") {
             agentA.reset();
             agentB.reset();
-            QCOMPARE(procedure(hwndA), before<0>);
-            QCOMPARE(procedure(hwndB), before<1>);
+            QCOMPARE(address(procedure(hwndA)), address(before<0>));
+            QCOMPARE(address(procedure(hwndB)), address(before<1>));
         } else if (scenario == "later-subclass" || scenario == "destroy-detached") {
             chainState[0].after = replace(hwndA, after<0>);
             chainState[1].after = replace(hwndB, after<1>);
             QVERIFY(chainState[0].after && chainState[1].after);
             agentA.reset();
             agentB.reset();
-            QCOMPARE(procedure(hwndA), after<0>);
-            QCOMPARE(procedure(hwndB), after<1>);
+            QCOMPARE(address(procedure(hwndA)), address(after<0>));
+            QCOMPARE(address(procedure(hwndB)), address(after<1>));
             if (scenario == "later-subclass") {
                 // Reuse the retained hook underneath the later subclass, without a cycle.
                 agentA = std::make_unique<Agent>();
                 agentB = std::make_unique<Agent>();
                 QVERIFY(agentA->setup(first.get()));
                 QVERIFY(agentB->setup(second.get()));
-                QCOMPARE(procedure(hwndA), after<0>);
-                QCOMPARE(procedure(hwndB), after<1>);
+                QCOMPARE(address(procedure(hwndA)), address(after<0>));
+                QCOMPARE(address(procedure(hwndB)), address(after<1>));
             }
         } else if (scenario == "detach-in-callback") {
             chainState[0].action = [&] { agentA.reset(); };
