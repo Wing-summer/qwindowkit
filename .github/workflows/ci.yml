@@ -156,6 +156,35 @@ jobs:
         timeout-minutes: 30
         run: ctest --test-dir build -L reconfigure --output-on-failure --no-tests=error
 
+      # A multi-configuration generator places every output in a directory of its configuration
+      # and selects the flags of each configuration at build time. Its Release configuration is
+      # also the only shared MSVC build with link-time optimization and dead code elimination.
+      - name: Configure with Ninja Multi-Config
+        if: matrix.platform == 'windows-msvc'
+        shell: bash
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          cmake -G "Ninja Multi-Config" -S . -B build-multi \
+            -DQWINDOWKIT_BUILD_QUICK=ON \
+            -DQWINDOWKIT_BUILD_EXAMPLES=ON \
+            -DQWINDOWKIT_BUILD_TESTS=ON
+
+      # bash stops at the first failing command, whereas PowerShell reports only the exit code of
+      # the last command.
+      - name: Build both configurations with Ninja Multi-Config
+        if: matrix.platform == 'windows-msvc'
+        shell: bash
+        run: |
+          cmake --build build-multi --config Debug
+          cmake --build build-multi --config Release
+
+      - name: Test the Release configuration of Ninja Multi-Config
+        if: matrix.platform == 'windows-msvc'
+        timeout-minutes: 20
+        run: ctest --test-dir build-multi -C Release -LE reconfigure --output-on-failure --no-tests=error
+
       # Static archives change the link dependencies of consumers and the generated QML
       # registration, therefore one compiler also runs the suites that depend on them statically.
       - name: Configure static package consumer regressions
