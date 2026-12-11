@@ -277,11 +277,15 @@ private Q_SLOTS:
         auto window = std::make_unique<MenuWindow>();
         window->resize(400, 240);
         window->move(150, 150);
-        QWidget *icon = new QWidget(window.get());
+        // System buttons take part in hit tests only inside the title bar.
+        QWidget *titleBar = new QWidget(window.get());
+        titleBar->setGeometry(0, 0, 400, 50);
+        QWidget *icon = new QWidget(titleBar);
         icon->setGeometry(20, 10, 30, 30);
         const auto hwnd = reinterpret_cast<HWND>(window->winId());
         auto agent = std::make_unique<Agent>();
         QVERIFY(agent->setup(window.get()));
+        agent->setTitleBar(titleBar);
         agent->setSystemButton(QWK::WindowAgentBase::WindowIcon, icon);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window.get(), 1000));
@@ -324,6 +328,7 @@ private Q_SLOTS:
                 agent.reset();
                 agent = std::make_unique<Agent>();
                 replacementReady = agent->setup(window.get());
+                agent->setTitleBar(titleBar);
                 agent->setSystemButton(QWK::WindowAgentBase::WindowIcon, icon);
             } else if (scenario == "delete-window") {
                 window.reset();
