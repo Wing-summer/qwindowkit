@@ -484,9 +484,6 @@ private Q_SLOTS:
 
     // Resize edges and cursor shapes require a visible, windowed host.
     void edgesAndCursorOnVisibleWindow() {
-        const auto cursor = [](Qt::CursorShape shape) {
-            return QStringLiteral("cursor:%1").arg(int(shape));
-        };
         Fixture f;
         f.window.show();
         QCOMPARE(f.window.visibility(), QWindow::Windowed);
@@ -504,6 +501,9 @@ private Q_SLOTS:
         QVERIFY(f.mouse(QEvent::MouseButtonPress, QPoint(2, 20), Qt::LeftButton));
         QVERIFY(f.mouse(QEvent::MouseButtonRelease, QPoint(2, 20), Qt::LeftButton));
 #else
+        const auto cursor = [](Qt::CursorShape shape) {
+            return QStringLiteral("cursor:%1").arg(int(shape));
+        };
         // The first centered motion restores nothing because no shape has been set yet.
         QCOMPARE(f.delegate->operations,
                  QStringList({cursor(Qt::SizeFDiagCursor), cursor(Qt::SizeBDiagCursor),

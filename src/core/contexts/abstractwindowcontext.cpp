@@ -332,6 +332,8 @@ namespace QWK {
 
     bool AbstractWindowContext::windowAttributeChanged(const QString &key,
                                                        const QVariant &attribute) {
+        Q_UNUSED(key);
+        Q_UNUSED(attribute);
         return false;
     }
 

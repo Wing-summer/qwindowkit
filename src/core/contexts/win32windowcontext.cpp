@@ -74,7 +74,7 @@ namespace QWK {
     // Retain inactive entries when a later subclass still calls our procedure.
     // Active dispatch frames also retain the entry across removal/reentrant messages.
     using WndProcHash = QHash<HWND, std::shared_ptr<ManagedWindow>>;
-    Q_GLOBAL_STATIC(WndProcHash, g_wndProcHash)
+    Q_GLOBAL_STATIC_WITH_ARGS(WndProcHash, g_wndProcHash, ())
 
     // Native calls can run a nested event loop. A live QObject alone is not enough:
     // its HWND may have been destroyed/recreated, or its registration replaced.

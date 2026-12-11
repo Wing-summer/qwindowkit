@@ -11,7 +11,9 @@
 
 namespace QWK {
 
+#ifndef Q_OS_MACOS
     static constexpr const quint8 kDefaultResizeBorderThickness = 8;
+#endif
 
     static Qt::CursorShape calculateCursorShape(Qt::Edges edges) {
         const bool horizontal = edges & (Qt::LeftEdge | Qt::RightEdge);
@@ -336,6 +338,8 @@ namespace QWK {
     }
 
     void QtWindowContext::winIdChanged(WId winId, WId oldWinId) {
+        Q_UNUSED(winId);
+        Q_UNUSED(oldWinId);
         if (!m_windowHandle) {
             m_delegate->setWindowFlags(m_host, m_delegate->getWindowFlags(m_host) &
                                                    ~Qt::FramelessWindowHint);

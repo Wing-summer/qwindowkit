@@ -29,7 +29,7 @@ namespace QWK {
     struct NSWindowProxy;
 
     using ProxyList = QHash<WId, NSWindowProxy *>;
-    Q_GLOBAL_STATIC(ProxyList, g_proxyList);
+    Q_GLOBAL_STATIC_WITH_ARGS(ProxyList, g_proxyList, ())
 }
 
 struct QWK_NSWindowDelegate {

@@ -77,7 +77,7 @@ namespace QWK {
 
 namespace QWK {
 
-    Q_GLOBAL_STATIC(Private::StyleAgentRegistry, g_styleAgentSet)
+    Q_GLOBAL_STATIC_WITH_ARGS(Private::StyleAgentRegistry, g_styleAgentSet, ())
 
     static QWK_SystemThemeObserver *g_systemThemeObserver = nil;
 

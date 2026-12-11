@@ -83,6 +83,7 @@ namespace QWK {
         }
 
         bool eventFilter(QObject *obj, QEvent *event) override {
+            Q_UNUSED(obj);
             if (operationComplete) {
                 return false;
             }
@@ -130,6 +131,7 @@ namespace QWK {
 
     protected:
         bool eventFilter(QObject *obj, QEvent *event) override {
+            Q_UNUSED(obj);
             if (operationComplete) {
                 return false;
             }
