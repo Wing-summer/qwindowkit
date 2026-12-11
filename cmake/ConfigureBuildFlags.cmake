@@ -1,16 +1,24 @@
 #[[
-# Applies the warning, link-time optimization and dead code elimination settings of the project to
-# every target defined in a directory and its subdirectories.
+# Applies the compiler and linker settings of the project to every target defined in a directory
+# and its subdirectories.
 #
 # qwk_configure_build_flags(<dir>)
 #
+# Every executable, library and object library is compiled as position-independent code with hidden
+# symbols and hidden inline functions, for C, C++, Objective-C and Objective-C++ alike. Symbols are
+# exported only through the export macros.
+#
 # Every executable, library and object library receives the highest regular warning level of its
 # compiler, and warnings are errors. Compilers with the command line of MSVC, which include
-# clang-cl, receive /W4 /WX. The other compilers receive -Wall -Wextra -Wpedantic -Werror, the same
-# set for GCC and Clang. -Weverything of Clang is not used, because it enables warnings that
-# contradict each other, such as -Wc++98-compat.
+# clang-cl, receive /W4 /WX together with /utf-8. The other compilers receive
+# -Wall -Wextra -Wpedantic -Werror, the same set for GCC and Clang. -Weverything of Clang is not
+# used, because it enables warnings that contradict each other, such as -Wc++98-compat. The compile
+# options apply to C, C++, Objective-C and Objective-C++ sources only, because CMake passes the
+# compile options of a target to every language of the target, including the resource compiler.
 #
-# Executables, shared libraries and module libraries receive link-time optimization if the compiler
+# Executables, shared libraries and module libraries linked with the command line of MSVC receive
+# /manifest:no, ahead of their own link options, so that a manifest that qwk_add_win_manifest adds
+# later on the command line takes precedence. They receive link-time optimization if the compiler
 # supports it, and dead code elimination, both only in the Release and MinSizeRel configurations.
 # Static libraries and object libraries receive neither, because an installed archive or object
 # file that contains the intermediate code of the optimizer can only be linked by the same compiler
@@ -27,9 +35,9 @@ function(qwk_configure_build_flags _dir)
     _qwk_configure_build_flags_collect("${_dir}" _targets)
 
     if(MSVC)
-        set(_warning_flags /W4 /WX)
+        set(_compile_flags /W4 /WX /utf-8)
     else()
-        set(_warning_flags -Wall -Wextra -Wpedantic -Werror)
+        set(_compile_flags -Wall -Wextra -Wpedantic -Werror)
     endif()
 
     # Mach-O linkers remove unreferenced symbols without separate sections. A Clang with the GNU
@@ -59,6 +67,7 @@ function(qwk_configure_build_flags _dir)
     endif()
 
     set(_optimized_configs "$<CONFIG:Release,MinSizeRel>")
+    set(_languages "$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>")
     set(_linked_types EXECUTABLE SHARED_LIBRARY MODULE_LIBRARY)
     set(_compiled_types ${_linked_types} STATIC_LIBRARY OBJECT_LIBRARY)
 
@@ -69,10 +78,23 @@ function(qwk_configure_build_flags _dir)
             continue()
         endif()
 
-        target_compile_options(${_target} PRIVATE ${_warning_flags})
+        set_target_properties(${_target} PROPERTIES
+            POSITION_INDEPENDENT_CODE ON
+            C_VISIBILITY_PRESET hidden
+            CXX_VISIBILITY_PRESET hidden
+            OBJC_VISIBILITY_PRESET hidden
+            OBJCXX_VISIBILITY_PRESET hidden
+            VISIBILITY_INLINES_HIDDEN ON
+        )
+
+        target_compile_options(${_target} PRIVATE "$<${_languages}:${_compile_flags}>")
 
         if(NOT _type IN_LIST _linked_types)
             continue()
+        endif()
+
+        if(MSVC)
+            target_link_options(${_target} BEFORE PRIVATE /manifest:no)
         endif()
 
         if(_ipo_supported)
@@ -84,7 +106,7 @@ function(qwk_configure_build_flags _dir)
 
         if(_dce_compile_flags)
             target_compile_options(${_target} PRIVATE
-                "$<${_optimized_configs}:${_dce_compile_flags}>"
+                "$<$<AND:${_optimized_configs},${_languages}>:${_dce_compile_flags}>"
             )
         endif()
 
