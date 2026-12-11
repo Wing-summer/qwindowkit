@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <atomic>
 
@@ -23,7 +25,7 @@ namespace {
     std::atomic_bool queriedOffGuiThread{false};
     QColor testColor(Qt::red);
 
-    // Force the production border on any Windows version, without claiming to reproduce DWM.
+    // The production border is forced on every Windows version. The test does not reproduce DWM.
     class BorderTestContext : public AbstractWindowContext {
     public:
         ~BorderTestContext() override {
@@ -59,8 +61,10 @@ namespace {
 
     void showTestWindow(QQuickWindow &window) {
         window.show();
-        // CTest can launch with STARTUPINFO requesting that the first window stay hidden.
-        // A second explicit show makes exposure deterministic without requiring activation.
+        /*
+         * CTest can launch with STARTUPINFO requesting that the first window stay hidden.
+         * A second explicit show makes exposure deterministic without requiring activation.
+         */
         ::ShowWindow(reinterpret_cast<HWND>(window.winId()), SW_SHOWNOACTIVATE);
     }
 
@@ -68,8 +72,10 @@ namespace {
         const QImage image = window.grabWindow();
         if (image.isNull() || image.height() < 3 || image.width() < 10)
             return false;
-        // Check the whole interior span: exactly one physical row, no tolerance that could
-        // conceal a missing line or an extra row. Avoid the native side edges.
+        /*
+         * The whole interior span is checked for exactly one physical row, without a tolerance that
+         * could conceal a missing line or an extra row. The native side edges are excluded.
+         */
         for (int x = 3; x < image.width() - 3; ++x) {
             if (image.pixelColor(x, 0) != color || image.pixelColor(x, 1) != QColor(Qt::white) ||
                 image.pixelColor(x, 2) != QColor(Qt::white))
@@ -131,7 +137,7 @@ private Q_SLOTS:
         QVERIFY(!window->grabWindow().isNull());
         window.reset();
         QVERIFY(observedBorder.isNull());
-        agent.reset(); // Must not delete the already-destroyed decoration again.
+        agent.reset(); // The decoration that is already destroyed must not be deleted again.
     }
 
     void geometryColorAndSceneAttachment() {
@@ -177,8 +183,10 @@ private Q_SLOTS:
         QTRY_VERIFY(border->isVisible());
         QTRY_VERIFY(hasTopLine(window, Qt::blue));
 
-        // Detachment releases the item's node even on backends that retain their entire
-        // scene graph when a window is merely hidden or releaseResources() is requested.
+        /*
+         * Detachment releases the item's node even on backends that retain their entire
+         * scene graph when a window is merely hidden or releaseResources() is requested.
+         */
         border->setParentItem(nullptr);
         QTRY_VERIFY(hasTopLine(window, Qt::white));
         border->setParentItem(window.contentItem());

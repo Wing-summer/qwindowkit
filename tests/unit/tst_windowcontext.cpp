@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -147,8 +149,10 @@ private Q_SLOTS:
         for (auto role :
              {Button::WindowIcon, Button::Help, Button::Minimize, Button::Maximize, Button::Close})
             QVERIFY(f.context.setSystemButton(role, &original));
-        // SystemButton has a fixed int underlying type, so these conversions are
-        // defined even for negative values and the complete int range.
+        /*
+         * SystemButton has the fixed underlying type int, therefore the conversions are defined for
+         * negative values and for the complete int range.
+         */
         const auto role = static_cast<Button::SystemButton>(value);
         QCOMPARE(f.context.systemButton(role), valid ? &original : nullptr);
         QCOMPARE(f.context.setSystemButton(role, &replacement), valid);
@@ -539,7 +543,8 @@ private Q_SLOTS:
         f.context.calls.clear();
         f.changeHandle(2);
         QCOMPARE(f.context.keys(), QStringList({"beta", "alpha"}));
-        QCOMPARE(f.context.calls.first().value.toInt(), 2); // Rejected write did not reorder/update.
+        // The rejected write changes neither the order nor the value.
+        QCOMPARE(f.context.calls.first().value.toInt(), 2);
         QCOMPARE(f.context.calls.last().value.toInt(), 4);
     }
 
@@ -732,8 +737,10 @@ private Q_SLOTS:
     }
 #endif
 
-    // The base context supports no platform attribute: with a handle, every write is rejected,
-    // and cached values are dropped when they are replayed for a new handle.
+    /*
+     * The base context supports no platform attribute. With a handle, every write is rejected, and
+     * cached values are dropped when they are replayed for a new handle.
+     */
     void baseContextRejectsPlatformAttributes() {
         struct BaseContext : QWK::AbstractWindowContext {
         protected:
@@ -752,8 +759,10 @@ private Q_SLOTS:
         QVERIFY(!context.windowAttribute("beta").isValid());
     }
 
-    // Only the part of a control inside the title bar takes part in hit tests.
-    // A null title bar removes the title bar and unsets the registrations.
+    /*
+     * Only the part of a control inside the title bar takes part in hit tests.
+     * A null title bar removes the title bar and unsets the registrations.
+     */
     void nullTitleBarRemovesTitleBar() {
         Fixture f;
         Item title, button, excluded;

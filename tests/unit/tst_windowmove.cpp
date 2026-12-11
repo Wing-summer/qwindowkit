@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtGui/QGuiApplication>
 #include <QtCore/QPointer>
@@ -66,7 +68,7 @@ private Q_SLOTS:
         Window window;
         window.setFlags(Qt::Window | Qt::FramelessWindowHint);
         window.resize(300, 200);
-        const QPoint cursor(700, 500); // Deterministic input; no desktop pointer access.
+        const QPoint cursor(700, 500); // Deterministic input without access to the desktop pointer.
         const QPoint initial = cursor - QPoint(100, 20);
         window.setPosition(initial);
         auto manipulator = new Manipulator(&window, cursor);
@@ -76,14 +78,15 @@ private Q_SLOTS:
         QCOMPARE(window.position(), destination);
         QCOMPARE(window.moves, 0); // The production filter consumed the move.
         QCOMPARE(manipulator->queries, 0);
-        manipulator->areas = areas; // Screen/work-area changes are read at release.
+        // Changes of the screens and the work area are read at the release.
+        manipulator->areas = areas;
         mouse(&window, QEvent::MouseButtonRelease, cursor + destination - initial);
         QCOMPARE(window.position(), expected);
         QCOMPARE(window.releases, 1); // Release still reaches the window.
         QCOMPARE(manipulator->queries, 1);
         mouse(&window, QEvent::MouseMove, cursor + QPoint(600, 600));
         QCOMPARE(window.position(), expected);
-        QCOMPARE(window.moves, 1); // Completed filter no longer intercepts input.
+        QCOMPARE(window.moves, 1); // A completed filter does not intercept input.
         mouse(&window, QEvent::MouseButtonRelease, cursor);
         QCOMPARE(manipulator->queries, 1);
         QCOMPARE(window.releases, 2);

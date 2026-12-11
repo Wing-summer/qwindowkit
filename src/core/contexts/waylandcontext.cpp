@@ -1,7 +1,9 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2025-2027 Wing-summer (wingsummer)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2025-2027 Wing-summer (wingsummer)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "waylandcontext_p.h"
 
@@ -55,8 +57,11 @@ namespace QWK {
             return;
         }
         const QPointF localPos = m_windowHandle->mapFromGlobal(QPointF(globalPos));
-        // QtWindowContext uses FramelessWindowHint, so the content and surface origins
-        // coincide. Undo Qt's coordinate scaling, without applying Wayland's buffer scale.
+        /*
+         * QtWindowContext sets Qt::FramelessWindowHint, therefore the content origin and the
+         * surface origin coincide. The scale factor of Qt is removed, and the buffer scale of
+         * Wayland is not applied.
+         */
         const QPoint surfacePos =
             QHighDpi::toNativeLocalPosition(localPos, m_windowHandle.data()).toPoint();
         xdg_toplevel_show_window_menu(toplevel, seat, serial, surfacePos.x(), surfacePos.y());

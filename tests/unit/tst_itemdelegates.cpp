@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <limits>
@@ -49,7 +51,10 @@ namespace {
         Qt::MouseButton button = Qt::NoButton;
 
     protected:
-        // Only mouse events: widget construction also posts unrelated events.
+        /*
+         * Only mouse events are recorded, because the construction of a widget also posts unrelated
+         * events.
+         */
         bool eventFilter(QObject *, QEvent *event) override {
             if (!dynamic_cast<QMouseEvent *>(event))
                 return false;
@@ -130,7 +135,7 @@ private Q_SLOTS:
         delegate.setCursorShape(&top, Qt::SizeHorCursor);
         QVERIFY(top.testAttribute(Qt::WA_SetCursor));
         QCOMPARE(top.cursor().shape(), Qt::SizeHorCursor);
-        // QWidget::unsetCursor() keeps WA_SetCursor on windows; the shape returns to the arrow.
+        // QWidget::unsetCursor() keeps WA_SetCursor on windows, and the shape returns to the arrow.
         delegate.restoreCursorShape(&top);
         QCOMPARE(top.cursor().shape(), Qt::ArrowCursor);
 
@@ -155,8 +160,10 @@ private Q_SLOTS:
         QCOMPARE(context.window(), top.windowHandle());
     }
 
-    // Qt continues the delivery to the receiver unless the filter consumes the event, therefore
-    // the filter consumes it if a callback deleted the receiver.
+    /*
+     * Qt continues the delivery to the receiver unless the filter consumes the event, therefore
+     * the filter consumes it if a callback deleted the receiver.
+     */
     void widgetReceiverDeletedDuringWinIdChange() {
         class Observer : public QWK::SharedEventFilter {
         public:
@@ -183,14 +190,18 @@ private Q_SLOTS:
                 delete widget.release();
         };
         context.installSharedEventFilter(&observer);
-        // Deleting a QWidget from inside QWidget::create() is unsupported, therefore the event
-        // is sent explicitly.
+        /*
+         * Deleting a QWidget from inside QWidget::create() is unsupported, therefore the event
+         * is sent explicitly.
+         */
         context.forgetRecordedId();
         QEvent event(QEvent::WinIdChange);
         QVERIFY(QCoreApplication::sendEvent(widget.get(), &event));
         QVERIFY(!widget);
-        // The destructor of the widget destroys the native window, which sends a nested
-        // WinIdChange with a null handle.
+        /*
+         * The destructor of the widget destroys the native window, which sends a nested
+         * WinIdChange with a null handle.
+         */
         QCOMPARE(observer.notifications, 2);
         QCOMPARE(context.handles.last().first, WId(0));
         context.removeSharedEventFilter(&observer);
@@ -286,8 +297,10 @@ private Q_SLOTS:
         }));
     }
 
-    // Hit tests use the full item-to-scene transform: the item properties scale and rotation,
-    // the transform list, and the transforms of all ancestors.
+    /*
+     * Hit tests use the full item-to-scene transform: the item properties scale and rotation,
+     * the transform list, and the transforms of all ancestors.
+     */
     void quickTransformedHitTests() {
         QQuickWindow window;
         window.resize(400, 300);
@@ -359,9 +372,11 @@ private Q_SLOTS:
             QVERIFY2(context.isInTitleBarDraggableArea(c.first) == c.second,
                      qPrintable(QStringLiteral("(%1, %2)").arg(c.first.x()).arg(c.first.y())));
 
-        // A title bar rotated by 45 degrees about its center (200, 110) runs from the top left
-        // to the bottom right. Its scene bounding rectangle, x 122..278 and y 32..188, includes
-        // empty top-right and bottom-left corners.
+        /*
+         * A title bar rotated by 45 degrees about its center (200, 110) runs from the top left
+         * to the bottom right. Its scene bounding rectangle, x 122..278 and y 32..188, includes
+         * empty top-right and bottom-left corners.
+         */
         Context tiltedContext;
         tiltedContext.setup(&window, new QWK::QuickItemDelegate());
         QVERIFY(tiltedContext.setTitleBar(item("tilted")));
@@ -374,8 +389,10 @@ private Q_SLOTS:
         QCOMPARE(delegate.mapGeometryToScene(item("nested")), QRect(200, 20, 40, 20));
     }
 
-    // Hidden and disabled items receive no mouse input, including through an ancestor, and
-    // hit tests ignore them.
+    /*
+     * Hidden and disabled items receive no mouse input, including through an ancestor, and
+     * hit tests ignore them.
+     */
     void quickIneligibleItemsAreIgnored() {
         QQuickWindow window;
         window.resize(400, 300);
@@ -435,8 +452,10 @@ private Q_SLOTS:
         QVERIFY(!context.isInSystemButtons(buttonPoint, &role));
     }
 
-    // Only the part of a control inside the title bar takes part in hit tests. Opacity does not
-    // affect hit tests, because Qt Quick delivers input to an item regardless of its opacity.
+    /*
+     * Only the part of a control inside the title bar takes part in hit tests. Opacity does not
+     * affect hit tests, because Qt Quick delivers input to an item regardless of its opacity.
+     */
     void quickOutsideAndTransparentControls() {
         QQuickWindow window;
         window.resize(400, 300);
@@ -482,8 +501,10 @@ private Q_SLOTS:
 #endif
 
 #ifdef TEST_WIDGETS
-    // Qt delivers a point only to a widget that contains it in its own rectangle and mask and
-    // in those of every ancestor. Hit tests follow the same rule.
+    /*
+     * Qt delivers a point only to a widget that contains it in its own rectangle and mask and
+     * in those of every ancestor. Hit tests follow the same rule.
+     */
     void widgetClippedAndMaskedHitTests() {
         QWidget window;
         window.resize(400, 300);
@@ -521,8 +542,10 @@ private Q_SLOTS:
         QCOMPARE(delegate.mapGeometryToScene(clipped), QRect(80, 0, 60, 30));
     }
 
-    // Hidden, disabled and mouse-transparent widgets receive no mouse input, including through
-    // an ancestor, and hit tests ignore them.
+    /*
+     * Hidden, disabled and mouse-transparent widgets receive no mouse input, including through
+     * an ancestor, and hit tests ignore them.
+     */
     void widgetIneligibleItemsAreIgnored() {
         constexpr auto transparent = Qt::WA_TransparentForMouseEvents;
         QWidget window;
@@ -593,8 +616,10 @@ private Q_SLOTS:
         QVERIFY(!context.isInSystemButtons(buttonPoint, &role));
     }
 
-    // Only the part of a control inside the title bar takes part in hit tests. Opacity does not
-    // affect hit tests, because a graphics effect changes only the painting of a widget.
+    /*
+     * Only the part of a control inside the title bar takes part in hit tests. Opacity does not
+     * affect hit tests, because a graphics effect changes only the painting of a widget.
+     */
     void widgetOutsideAndTransparentControls() {
         QWidget window;
         window.resize(400, 300);

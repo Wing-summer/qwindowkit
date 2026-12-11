@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <cstdio>
 #include <memory>
@@ -26,7 +28,7 @@
 #endif
 
 namespace {
-    // Observe the real factory result without replacing the production context.
+    // Observes the result of the real factory without replacing the production context.
     template <class Agent>
     class InspectableAgent : public Agent {
     public:
@@ -54,7 +56,7 @@ namespace {
             constraint == QStringLiteral("width") || constraint == QStringLiteral("both");
         const bool fixedHeight =
             constraint == QStringLiteral("height") || constraint == QStringLiteral("both");
-        // Also clean up if the test driver is interrupted before its normal cleanup.
+        // Cleans up also if the test driver is interrupted before its normal cleanup.
         QTimer::singleShot(20000, qApp, [] { QCoreApplication::exit(3); });
 #ifdef TEST_WIDGETS
         if (kind == QStringLiteral("widgets")) {
@@ -334,8 +336,10 @@ private Q_SLOTS:
                                : role == QStringLiteral("button") ? HTCLOSE
                                                                   : HTCLIENT;
         const LRESULT outside = role == QStringLiteral("title") ? HTCLIENT : HTCAPTION;
-        // Coordinates are calculated from the fixture's simple geometry, independently
-        // of QQuickItem mapping or production hit-test helpers.
+        /*
+         * Coordinates are calculated from the fixture's simple geometry, independently
+         * of QQuickItem mapping or production hit-test helpers.
+         */
         if (mode == QStringLiteral("scale")) {
             checkClientPoint(450, 200, inside, "scaled interior");
             checkClientPoint(520, 200, outside, "outside scaled item");

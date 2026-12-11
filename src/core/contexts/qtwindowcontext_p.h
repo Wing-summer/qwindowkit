@@ -1,18 +1,16 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef QTWINDOWCONTEXT_P_H
 #define QTWINDOWCONTEXT_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QWKCore/private/abstractwindowcontext_p.h>
 
@@ -26,7 +24,10 @@ namespace QWK {
 
         QString key() const override;
 
-        // Internal platform boundary; event decisions can be tested without native input.
+        /*
+         * Internal platform interface, which allows tests of the event handling without native
+         * input.
+         */
         virtual void systemMove();
         virtual void systemResize(Qt::Edges edges);
 

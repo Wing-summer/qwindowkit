@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "windowagentbase.h"
 #include "windowagentbase_p.h"
@@ -55,7 +57,7 @@ namespace QWK {
         }
 #    endif
 #  endif
-        // Final fallback, no native features.
+        // Fallback without native features
         return new QtWindowContext();
 #endif
     }
@@ -94,15 +96,19 @@ namespace QWK {
         return true;
     }
 
-    // The title bar is destroyed while this function runs. Its derived part, such as the QWidget
-    // or the QQuickItem, is already destroyed at this point, so only the QObject-level state and
-    // the pointers stored in the context are accessed.
+    /*
+     * The title bar is destroyed while this function runs. Its derived part, such as the QWidget or
+     * the QQuickItem, is already destroyed at this point, therefore only the state at the QObject
+     * level and the pointers stored in the context are accessed.
+     */
     void WindowAgentBasePrivate::handleTitleBarDestroyed() {
         titleBarDestroyedConnection = {};
         const auto cleared = systemButtons();
-        // QObject clears the title bar QPointer before it emits destroyed(), except for QWidget,
-        // whose destructor emits destroyed() earlier. setTitleBar(nullptr) would then compare
-        // equal and leave the registrations in place.
+        /*
+         * QObject clears the title bar QPointer before it emits destroyed(), except for QWidget,
+         * whose destructor emits destroyed() earlier. setTitleBar(nullptr) would then compare
+         * equal and leave the registrations in place.
+         */
         context->removeTitleBar();
         notifyTitleBarDestroyed(cleared);
     }

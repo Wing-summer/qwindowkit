@@ -1,7 +1,12 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-// Compile and link only: exercise the installed property sheet, including static imports.
+/*
+ * Compiled and linked only. The program verifies the installed property sheet, including the static
+ * import definitions.
+ */
 #include <QWKCore/windowagentbase.h>
 #include <QWKCore/private/nativeeventfilter_p.h>
 #include <QWKCore/private/sharedeventfilter_p.h>
@@ -34,13 +39,17 @@
 #endif
 
 int main() {
-    // The private dispatcher headers include further private headers, which must be installed
-    // as well.
+    /*
+     * The private dispatcher headers include further private headers, which must be installed
+     * as well.
+     */
     QWK::SharedEventDispatcher sharedDispatcher;
     QWK::NativeEventDispatcher nativeDispatcher;
 
-    // Reading metaobjects and calling exported methods keeps the linker references alive
-    // even in optimized builds; merely comparing their addresses can be optimized away.
+    /*
+     * Reading the metaobjects and calling exported methods keep the linker references in optimized
+     * builds as well. A comparison of their addresses alone can be optimized away.
+     */
     int result = QWK::WindowAgentBase::staticMetaObject.className()[0];
 #ifdef CONSUMER_USE_WIDGETS
     QWK::WidgetWindowAgent widgets;

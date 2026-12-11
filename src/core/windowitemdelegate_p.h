@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef WINDOWITEMDELEGATE_P_H
 #define WINDOWITEMDELEGATE_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QtCore/QObject>
 #include <QtCore/QPoint>
@@ -32,11 +30,15 @@ namespace QWK {
         // Item property query
         virtual bool isEnabled(const QObject *obj) const = 0;
         virtual bool isVisible(const QObject *obj) const = 0;
-        // Returns the bounding rectangle of the item in scene coordinates. A transformed item
-        // covers only part of the rectangle, therefore hit tests use containsScenePoint().
+        /*
+         * Returns the bounding rectangle of the item in scene coordinates. A transformed item
+         * covers only part of the rectangle, therefore hit tests use containsScenePoint().
+         */
         virtual QRect mapGeometryToScene(const QObject *obj) const = 0;
-        // Returns whether the scene point hits the item. The default implementation tests the
-        // bounding rectangle.
+        /*
+         * Returns whether the scene point hits the item. The default implementation tests the
+         * bounding rectangle.
+         */
         virtual bool containsScenePoint(const QObject *obj, const QPoint &pos) const;
 
         // Host property query
@@ -49,10 +51,13 @@ namespace QWK {
         // Callbacks
         virtual void resetQtGrabbedControl(QObject *host) const;
         virtual void setWindowState(QObject *host, Qt::WindowStates state) const = 0;
-        // Temporarily own the cursor until restoreCursorShape: save the complete initial
-        // cursor (and widget inheritance) once, even across consecutive edge changes.
-        // Application writes during ownership are temporary; restoring reinstates the
-        // initial snapshot. Implementations must clear it before calling back into Qt.
+        /*
+         * Takes temporary ownership of the cursor until restoreCursorShape(). The complete initial
+         * cursor, including the inheritance state of a widget, is saved once, also across
+         * consecutive edge changes. Cursor changes by the application during the ownership are
+         * temporary, and the restoration reinstates the saved cursor. Implementations clear the
+         * saved state before they call back into Qt.
+         */
         virtual void setCursorShape(QObject *host, Qt::CursorShape shape) const = 0;
         virtual void restoreCursorShape(QObject *host) const = 0;
         virtual void setWindowFlags(QObject *host, Qt::WindowFlags flags) const = 0;

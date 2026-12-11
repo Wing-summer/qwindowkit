@@ -1,7 +1,9 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2025-2027 Wing-summer (wingsummer)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2025-2027 Wing-summer (wingsummer)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "qwindowkit_x11.h"
 

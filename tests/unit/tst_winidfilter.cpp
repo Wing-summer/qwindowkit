@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -11,8 +13,10 @@
 #include "windowcontextfixture.h"
 
 namespace {
-    // Uses the default WindowItemDelegate factory, therefore the production
-    // WindowWinIdChangeEventFilter tracks the native handle of the QWindow host.
+    /*
+     * Uses the default WindowItemDelegate factory, therefore the production
+     * WindowWinIdChangeEventFilter tracks the native handle of the QWindow host.
+     */
     class Delegate : public QwkTest::Delegate {
     public:
         using QwkTest::Delegate::Delegate;
@@ -73,8 +77,10 @@ private Q_SLOTS:
         }));
 
         window.destroy();
-        // The handle is reported as gone before the platform window is destroyed, therefore
-        // platform code can still release resources that belong to the old handle.
+        /*
+         * The handle is reported as gone before the platform window is destroyed, therefore
+         * platform code can still release resources that belong to the old handle.
+         */
         QCOMPARE(context.windowId(), WId(0));
         QCOMPARE(context.handles.last(), qMakePair(WId(0), first));
         QCOMPARE(context.handleAttached, (QList<bool>{true, true}));
@@ -112,8 +118,10 @@ private Q_SLOTS:
         QVERIFY(window.winId() != 0);
     }
 
-    // Qt continues the delivery to the receiver unless the filter consumes the event, therefore
-    // the filter consumes it if a callback deleted the receiver.
+    /*
+     * Qt continues the delivery to the receiver unless the filter consumes the event, therefore
+     * the filter consumes it if a callback deleted the receiver.
+     */
     void receiverDeletedDuringSurfaceNotification() {
         auto window = std::make_unique<QWindow>();
         Context context;

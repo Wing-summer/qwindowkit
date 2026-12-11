@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef SYSTEMWINDOW_P_H
 #define SYSTEMWINDOW_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QtGui/QWindow>
 #include <QtGui/QMouseEvent>
@@ -23,10 +21,13 @@
 
 namespace QWK {
 
-    // Keep the point used to grab the title area reachable, including custom title
-    // bars away from the top edge. Use each screen separately: a virtual desktop's
-    // bounding rectangle may contain gaps. The 16-DIP inset leaves room to grab
-    // again; tiny screens use their center. Do not try to fit oversized windows.
+    /*
+     * The grabbed point of the title bar remains on an available screen area, also for a custom
+     * title bar away from the top edge. Each screen is checked separately, because the bounding
+     * rectangle of the virtual desktop can contain gaps. An inset of 16 device-independent pixels
+     * leaves room to grab the title bar again, and a screen smaller than the inset uses its center.
+     * An oversized window is not fitted into the screen.
+     */
     inline QPoint reachableWindowPosition(const QPoint &position, const QPoint &grabOffset,
                                           const QList<QRect> &availableAreas) {
         const QPoint grabPosition = position + grabOffset;
@@ -49,7 +50,7 @@ namespace QWK {
                 bestPosition = position + (reachableGrab - grabPosition);
             }
         }
-        // No valid screen data: preserve the position rather than invent an origin.
+        // Without valid screen data, the position remains unchanged.
         return bestPosition;
     }
 
@@ -70,8 +71,11 @@ namespace QWK {
         virtual QList<QRect> availableScreenGeometries() const {
             QList<QRect> areas;
             const auto screen = target->screen();
-            // Prefer the current screen on an exact distance tie. Query at release
-            // so screen removal and work-area changes during the drag are reflected.
+            /*
+             * The current screen wins a tie of equal distances. The screens are queried at the
+             * release, so that the removal of a screen and changes of the work area during the drag
+             * apply.
+             */
             if (screen)
                 areas.append(screen->availableGeometry());
             const auto screens = screen ? screen->virtualSiblings() : QGuiApplication::screens();
@@ -100,7 +104,10 @@ namespace QWK {
                         target->position(), grabOffset, availableScreenGeometries());
                     operationComplete = true;
                     deleteLater();
-                    // Finish before moving: setPosition can deliver synchronous events.
+                    /*
+                     * The manipulation ends before the move, because setPosition() can deliver
+                     * synchronous events.
+                     */
                     if (position != target->position())
                         target->setPosition(position);
                     break;
@@ -182,11 +189,13 @@ namespace QWK {
         Qt::Edges resizeEdges;
     };
 
-    // QWindow::startSystemMove() and QWindow::startSystemResize() is first supported at Qt 5.15
-    // QWindow::startSystemResize() returns false on macOS
-    // QWindow::startSystemMove() and QWindow::startSystemResize() returns false on Linux Unity DE
+    /*
+     * QWindow::startSystemMove() and QWindow::startSystemResize() exist since Qt 5.15.
+     * QWindow::startSystemResize() returns false on macOS. Both functions return false in the Unity
+     * desktop environment on Linux.
+     */
 
-    // When the new API fails, we emulate the window actions using the classical API.
+    // If the system move or resize fails, a manipulator emulates it with geometry changes.
 
     inline void startSystemMove(QWindow *window) {
         Q_ASSERT(window);

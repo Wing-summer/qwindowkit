@@ -1,6 +1,8 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "qtwindowcontext_p.h"
 
@@ -70,6 +72,28 @@ namespace QWK {
 #endif
     }
 
+    /*
+     * Provides the behavior of the native title bar and frame with Qt events. The Qt window
+     * context, the X11 context and the Wayland context use the filter.
+     *
+     * m_windowStatus tracks one mouse gesture:
+     * - Idle: no gesture is active.
+     * - WaitingRelease: a press that the filter does not consume. The application receives the
+     *   gesture, and the filter waits for the release.
+     * - PreparingMove: a left press in the draggable area of the title bar. The system move
+     *   starts at the first movement, because a system move started at the press suppresses the
+     *   release of a click.
+     * - Moving: the system move, or its emulation by a manipulator, is running. The filter
+     *   consumes the events of the gesture until the release.
+     * - Resizing: a left press on the resize border has started a system resize. The filter
+     *   consumes the events of the gesture until the release.
+     *
+     * A right press in the title bar opens the system menu of the context. A double click in
+     * the title bar toggles the maximized state if the window is resizable, has
+     * Qt::WindowMaximizeButtonHint and is not in full screen mode. A press on the resize border
+     * resizes even inside the title bar. On macOS, the system provides resizing and the resize
+     * cursors, therefore the resize border is empty there.
+     */
     class QtWindowEventFilter : public QObject, public SharedEventFilter {
     public:
         explicit QtWindowEventFilter(QtWindowContext *context);
@@ -114,6 +138,12 @@ namespace QWK {
             m_context->delegate()->restoreCursorShape(m_cursorHost);
     }
 
+    /*
+     * The filter sets a resize cursor on the host while the mouse is over the resize border. The
+     * cursor that the host had before is restored when the mouse leaves the border or the window,
+     * when the host is hidden, and when the window state or a size constraint changes, because a
+     * resize cursor would otherwise remain where no resizing is possible.
+     */
     void QtWindowEventFilter::observeCursorHost(QObject *host, QWindow *window) {
         if (m_cursorHost != host) {
             m_cursorHost = host;
@@ -124,8 +154,11 @@ namespace QWK {
         if (m_cursorWindow)
             disconnect(m_cursorWindow, nullptr, this, nullptr);
         m_cursorWindow = window;
-        // QWindow constraints can change without a mouse or resize event. QWidget
-        // updates them without signals; that path is rechecked on the next mouse event.
+        /*
+         * The constraints of a QWindow can change without a mouse event or a resize event. QWidget
+         * changes them without signals, therefore a change made through QWidget is detected at the
+         * next mouse event.
+         */
         connect(window, &QWindow::minimumWidthChanged, this, [this] { restoreCursor(); });
         connect(window, &QWindow::minimumHeightChanged, this, [this] { restoreCursor(); });
         connect(window, &QWindow::maximumWidthChanged, this, [this] { restoreCursor(); });
@@ -139,8 +172,10 @@ namespace QWK {
     bool QtWindowEventFilter::eventFilter(QObject *object, QEvent *event) {
         if (object == m_cursorHost) {
             if (event->type() == QEvent::Destroy) {
-                // QWidget delivers Destroy before tearing down its cursor storage.
-                // Do not try to restore into a host whose destruction has begun.
+                /*
+                 * QWidget delivers QEvent::Destroy before it releases its cursor storage. The
+                 * cursor is not restored on a host whose destruction has begun.
+                 */
                 m_cursorHost.clear();
                 m_cursorShapeChanged = false;
                 return false;
@@ -220,9 +255,11 @@ namespace QWK {
                             break;
                         }
                         if (inTitleBar) {
-                            // If we call startSystemMove() now but release the mouse without actual
-                            // movement, there will be no MouseReleaseEvent, so we defer it when the
-                            // mouse is actually moving for the first time
+                            /*
+                             * startSystemMove() at the press suppresses the MouseButtonRelease of
+                             * a click without movement. The move therefore starts at the first
+                             * mouse movement.
+                             */
                             m_windowStatus = PreparingMove;
                             handled = true;
                         }
@@ -346,7 +383,7 @@ namespace QWK {
             return;
         }
 
-        // Allocate new resources
+        // Allocation of the resources of the new window
         m_delegate->setWindowFlags(m_host,
                                    m_delegate->getWindowFlags(m_host) | Qt::FramelessWindowHint);
     }

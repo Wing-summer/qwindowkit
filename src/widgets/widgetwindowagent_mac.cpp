@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "widgetwindowagent_p.h"
 
@@ -11,9 +13,11 @@
 
 namespace QWK {
 
-    // Automatic QWidget safe-area margins can leave an empty strip above the title bar.
-    // Some supported Qt versions enable these margins on child widgets too.
-    // Opt out the host, title-bar subtree, and ancestor containers between them.
+    /*
+     * The automatic safe-area margins of QWidget can leave an empty strip above the title bar. Some
+     * supported Qt versions also enable the margins on child widgets. The host, the subtree of the
+     * title bar and the ancestor containers between them therefore opt out of the margins.
+     */
     class CocoaWidgetSafeAreaHandler : public QObject {
     public:
         explicit CocoaWidgetSafeAreaHandler(QWidget *host) : host(host) {
@@ -133,6 +137,15 @@ namespace QWK {
             widgets.clear();
         }
 
+        /*
+         * Recomputes the managed widgets: the title bar, its descendants that are not separate
+         * windows, and its ancestors below the host. A widget that leaves the set gets its former
+         * value of Qt::WA_ContentsMarginsRespectsSafeArea back, and a widget that enters the set
+         * has the attribute removed. The boundary widgets, which are the child windows inside the
+         * title bar and the ancestors of the title bar up to its window, are only watched, so that
+         * a structural change at the boundary triggers the next update. Updates are queued,
+         * because the watched events arrive while Qt changes the widget tree.
+         */
         void updateTitleBar() {
             clearBoundaryWidgets();
             QSet<QWidget *> current;
@@ -193,7 +206,7 @@ namespace QWK {
     };
 
     void WidgetWindowAgentPrivate::setupCocoaWindow() {
-        // Set QWK_DISABLE_SAFE_AREA_WORKAROUND=1 to keep Qt's default safe-area margins.
+        // QWK_DISABLE_SAFE_AREA_WORKAROUND=1 keeps the default safe-area margins of Qt.
         if (qEnvironmentVariableIntValue("QWK_DISABLE_SAFE_AREA_WORKAROUND"))
             return;
         if (context->key() == QStringLiteral("cocoa"))
@@ -210,6 +223,11 @@ namespace QWK {
         return {widget->mapTo(widget->window(), QPoint()), widget->size()};
     }
 
+    /*
+     * Connects a system button area widget to the window context. The callback reports the
+     * geometry of the widget in window coordinates, and every move or resize of the widget makes
+     * the context position the native buttons again. Destroying the widget removes the callback.
+     */
     class SystemButtonAreaWidgetEventFilter : public QObject {
     public:
         SystemButtonAreaWidgetEventFilter(QWidget *widget, AbstractWindowContext *ctx,
@@ -251,14 +269,19 @@ namespace QWK {
 
     void WidgetWindowAgent::setSystemButtonArea(QWidget *widget) {
         Q_D(WidgetWindowAgent);
-        // A destroyed area's QPointer is null, but its handler still needs to be disconnected.
+        /*
+         * The QPointer of a destroyed area is null, but the handler of the area must still be
+         * disconnected.
+         */
         if (d->systemButtonAreaWidget == widget &&
             (widget || !d->systemButtonAreaWidgetEventFilter))
             return;
 
         auto ctx = d->context.get();
-        // QPointer is already null during destroyed(); still retire the old registration
-        // before installing another area or a custom callback.
+        /*
+         * The QPointer is already null during destroyed(). The previous registration is removed
+         * nevertheless before another area or a custom callback is installed.
+         */
         d->systemButtonAreaWidgetEventFilter.reset();
         d->systemButtonAreaWidget = widget;
         if (!widget) {

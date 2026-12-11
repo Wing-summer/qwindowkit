@@ -11,8 +11,10 @@ FramelessWindow {
         showWhenReady: false
     }
 
-    // Average actual frame intervals, as in Qt's CanvasView.qml fpsItem.
-    // FrameAnimation measures animation updates and keeps the animation loop running.
+    /*
+     * The frame rate averages the actual frame intervals, as fpsItem in CanvasView.qml of Qt does.
+     * FrameAnimation measures the animation updates and keeps the animation loop running.
+     */
     FrameAnimation {
         id: fps
         property int ticks: 0

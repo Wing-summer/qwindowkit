@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "win32windowcontext_p.h"
 
@@ -71,13 +73,17 @@ namespace QWK {
         WNDPROC previousProc = nullptr;
         bool destroying = false;
     };
-    // Retain inactive entries when a later subclass still calls our procedure.
-    // Active dispatch frames also retain the entry across removal/reentrant messages.
+    /*
+     * An inactive entry is kept while a later subclass still calls the hooked procedure. An active
+     * dispatch frame also keeps the entry across its removal and across reentrant messages.
+     */
     using WndProcHash = QHash<HWND, std::shared_ptr<ManagedWindow>>;
     Q_GLOBAL_STATIC_WITH_ARGS(WndProcHash, g_wndProcHash, ())
 
-    // Native calls can run a nested event loop. A live QObject alone is not enough:
-    // its HWND may have been destroyed/recreated, or its registration replaced.
+    /*
+     * A native call can run a nested event loop. A live QObject is therefore insufficient, because
+     * its HWND can have been destroyed or recreated, or its registration replaced.
+     */
     class ManagedWindowGuard {
     public:
         ManagedWindowGuard(Win32WindowContext *ctx, HWND hwnd)
@@ -138,18 +144,20 @@ namespace QWK {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
         Q_UNUSED(window);
         Q_UNUSED(margins);
-        // https://github.com/stdware/qwindowkit/issues/48
-        // We don't need this workaround anymore since Qt 6.7.0 or so.
-        // The accurate version can't be determined because it's fixed by a series
-        // of patches applied in different times. But according to my research
-        // 6.7.0 should contain most of them.
+        /*
+         * https://github.com/stdware/qwindowkit/issues/48
+         *
+         * Qt 6.7.0 and later do not require the workaround. Qt fixed the issue in a series of
+         * patches, therefore no exact version exists, and Qt 6.7.0 contains most of the patches.
+         */
 #else // < 6.7.0
         const QVariant marginsVar = QVariant::fromValue(margins);
 
-        // We need to tell Qt we have set a custom margin, because we are hiding
-        // the title bar by pretending the whole window is filled by client area,
-        // this however confuses Qt's internal logic. We need to do the following
-        // hack to let Qt consider the extra margin when changing window geometry.
+        /*
+         * Qt is informed of the custom margins, because the agent removes the title bar by
+         * extending the client area over the whole window, which Qt otherwise does not consider
+         * when it changes the window geometry.
+         */
         const QPointer<QWindow> windowGuard(window);
         window->setProperty("_q_windowsCustomMargins", marginsVar);
         if (!windowGuard)
@@ -172,8 +180,7 @@ namespace QWK {
 
     static inline MONITORINFOEXW getMonitorForWindow(HWND hwnd) {
         Q_ASSERT(hwnd);
-        // Use "MONITOR_DEFAULTTONEAREST" here so that we can still get the correct
-        // monitor even if the window is minimized.
+        // MONITOR_DEFAULTTONEAREST finds the monitor also if the window is minimized.
         HMONITOR monitor = ::MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         MONITORINFOEXW monitorInfo{};
         monitorInfo.cbSize = sizeof(monitorInfo);
@@ -185,7 +192,7 @@ namespace QWK {
         Q_ASSERT(hwnd);
         RECT currentMonitorRect = getMonitorForWindow(hwnd).rcMonitor;
         RECT activeMonitorRect = activeMonitor.rcMonitor;
-        // We are in the same monitor, nothing to adjust here.
+        // The window is already on the target monitor.
         if (currentMonitorRect == activeMonitorRect) {
             return;
         }
@@ -237,36 +244,41 @@ namespace QWK {
         Q_ASSERT(hwnd);
         HWND oldForegroundWindow = ::GetForegroundWindow();
         if (!oldForegroundWindow) {
-            // The foreground window can be NULL, it's not an API error.
+            // A null foreground window is not an API error.
             return;
         }
         MONITORINFOEXW activeMonitor = getMonitorForWindow(oldForegroundWindow);
-        // We need to show the window first, otherwise we won't be able to bring it to front.
+        // A hidden window cannot be brought to the front, therefore it is shown first.
         if (!::IsWindowVisible(hwnd)) {
             ::ShowWindow(hwnd, SW_SHOW);
         }
         if (isMinimized(hwnd)) {
-            // Restore the window if it is minimized.
+            // A minimized window is restored.
             ::ShowWindow(hwnd, SW_RESTORE);
-            // Once we've been restored, throw us on the active monitor.
+            // Moves the restored window to the monitor of the previous foreground window.
             moveWindowToMonitor(hwnd, activeMonitor);
-            // When the window is restored, it will always become the foreground window.
-            // So return early here, we don't need the following code to bring it to front.
+            /*
+             * A restored window always becomes the foreground window, which makes the remaining
+             * steps unnecessary.
+             */
             return;
         }
-        // OK, our window is not minimized, so now we will try to bring it to front manually.
-        // First try to send a message to the current foreground window to check whether
-        // it is currently hanging or not.
+        /*
+         * The window is not minimized and is brought to the front explicitly. A message to the
+         * current foreground window first checks whether its thread hangs.
+         */
         if (!::SendMessageTimeoutW(oldForegroundWindow, WM_NULL, 0, 0,
                                    SMTO_BLOCK | SMTO_ABORTIFHUNG | SMTO_NOTIMEOUTIFNOTHUNG, 1000,
                                    nullptr)) {
-            // The foreground window hangs, can't activate current window.
+            // The foreground window hangs, and the window cannot be activated.
             return;
         }
         DWORD windowThreadProcessId = ::GetWindowThreadProcessId(oldForegroundWindow, nullptr);
         DWORD currentThreadId = ::GetCurrentThreadId();
-        // We won't be able to change a window's Z order if it's not our own window,
-        // so we use this small technique to pretend the foreground window is ours.
+        /*
+         * Windows changes the Z order only for a window of the foreground thread. Attaching the
+         * input of this thread to the foreground thread lifts the restriction.
+         */
         ::AttachThreadInput(windowThreadProcessId, currentThreadId, TRUE);
 
         [[maybe_unused]] const auto &cleaner =
@@ -275,23 +287,26 @@ namespace QWK {
             });
 
         ::BringWindowToTop(hwnd);
-        // Activate the window too. This will force us to the virtual desktop this
-        // window is on, if it's on another virtual desktop.
+        // Activating the window also switches to the virtual desktop of the window.
         ::SetActiveWindow(hwnd);
-        // Throw us on the active monitor.
+        // Moves the window to the monitor of the previous foreground window.
         moveWindowToMonitor(hwnd, activeMonitor);
     }
 
-    // Returns false if the menu is canceled
+    /*
+     * Returns false if the user cancels the menu or the window is replaced while the menu is open,
+     * and true otherwise.
+     */
     static bool showSystemMenu_sys(Win32WindowContext *context, HWND hWnd, const POINT &pos,
                                    const bool selectFirstEntry, const bool fixedSize) {
         Q_ASSERT(hWnd);
         const ManagedWindowGuard guard(context, hWnd);
         HMENU hMenu = ::GetSystemMenu(hWnd, FALSE);
         if (!hMenu) {
-            // The corresponding window doesn't have a system menu, most likely due to the
-            // lack of the "WS_SYSMENU" window style. This situation should not be treated
-            // as an error so just ignore it and return early.
+            /*
+             * The window has no system menu, most likely because it lacks WS_SYSMENU. The case is
+             * not an error, and the function returns early.
+             */
             return true;
         }
 
@@ -309,15 +324,13 @@ namespace QWK {
             hMenu, SC_RESTORE,
             (MF_BYCOMMAND |
              ((maxOrFull && !fixedSize && allowMaximize) ? MFS_ENABLED : MFS_DISABLED)));
-        // The first menu item should be selected by default if the menu is brought
-        // up by keyboard. I don't know how to pre-select a menu item but it seems
-        // highlight can do the job. However, there's an annoying issue if we do
-        // this manually: the highlighted menu item is really only highlighted,
-        // not selected, so even if the mouse cursor hovers on other menu items
-        // or the user navigates to other menu items through keyboard, the original
-        // highlight bar will not move accordingly, the OS will generate another
-        // highlight bar to indicate the current selected menu item, which will make
-        // the menu look kind of weird. Currently I don't know how to fix this issue.
+        /*
+         * The first menu item is highlighted if the keyboard opens the menu, because Windows
+         * provides no function that preselects a menu item. A highlighted item is not selected,
+         * therefore Windows draws a second highlight for the selected item when the mouse or the
+         * keyboard moves the selection, and the first highlight remains. No solution for the second
+         * highlight is known.
+         */
         ::HiliteMenuItem(hWnd, hMenu, SC_RESTORE,
                          (MF_BYCOMMAND | (selectFirstEntry ? MFS_HILITE : MFS_UNHILITE)));
         ::EnableMenuItem(hMenu, SC_MINIMIZE,
@@ -326,9 +339,10 @@ namespace QWK {
                          (MF_BYCOMMAND | ((maxOrFull || fixedSize) ? MFS_DISABLED : MFS_ENABLED)));
         ::EnableMenuItem(hMenu, SC_MOVE, (MF_BYCOMMAND | (maxOrFull ? MFS_DISABLED : MFS_ENABLED)));
 
-        // The default menu item will appear in bold font. There can only be one default
-        // menu item per menu at most. Set the item ID to "UINT_MAX" (or simply "-1")
-        // can clear the default item for the given menu.
+        /*
+         * The default menu item appears in bold. A menu has at most one default item, and the item
+         * ID UINT_MAX clears the default item.
+         */
         UINT defaultItemId = UINT_MAX;
         if (isWin11OrGreater()) {
             if (maxOrFull) {
@@ -342,7 +356,7 @@ namespace QWK {
         }
         ::SetMenuDefaultItem(hMenu, defaultItemId, FALSE);
 
-        // Popup the system menu at the required position.
+        // The system menu opens at the requested position.
         const auto result = ::TrackPopupMenu(
             hMenu,
             (TPM_RETURNCMD | (QGuiApplication::isRightToLeft() ? TPM_RIGHTALIGN : TPM_LEFTALIGN) |
@@ -352,16 +366,18 @@ namespace QWK {
         if (!guard.isCurrent())
             return false;
 
-        // Unhighlight the first menu item after the popup menu is closed, otherwise it will keep
-        // highlighting until we unhighlight it manually.
+        /*
+         * The highlight of the first menu item is removed after the menu closes, because it
+         * otherwise remains.
+         */
         ::HiliteMenuItem(hWnd, hMenu, SC_RESTORE, (MF_BYCOMMAND | MFS_UNHILITE));
 
         if (!result) {
-            // The user canceled the menu, no need to continue.
+            // The user canceled the menu.
             return false;
         }
 
-        // Send the command that the user chooses to the corresponding window.
+        // The command that the user chose is sent to the window.
         ::PostMessageW(hWnd, WM_SYSCOMMAND, result, 0);
         return true;
     }
@@ -490,7 +506,7 @@ namespace QWK {
         return QByteArrayLiteral("windows_generic_MSG");
     }
 
-    // Send to QAbstractEventDispatcher
+    // Dispatch to QAbstractEventDispatcher
     static bool filterNativeEvent(MSG *msg, LRESULT *result) {
         Q_ASSERT(msg);
         Q_ASSERT(result);
@@ -503,7 +519,7 @@ namespace QWK {
         return false;
     }
 
-    // Send to QWindowSystemInterface
+    // Dispatch to QWindowSystemInterface
     static bool filterNativeEvent(QWindow *window, MSG *msg, LRESULT *result) {
         Q_ASSERT(window);
         Q_ASSERT(msg);
@@ -525,11 +541,15 @@ namespace QWK {
 
         MSG msg = createMessageBlock(hWnd, message, wParam, lParam);
 
-        // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1025
-        // Do exact the same as what Qt Windows plugin does.
+        /*
+         * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1025
+         * The implementation matches the Windows platform plugin of Qt.
+         */
 
-        // Run the native event filters. QTBUG-67095: Exclude input messages which are sent
-        // by QEventDispatcherWin32::processEvents()
+        /*
+         * The native event filters run here. Input messages that
+         * QEventDispatcherWin32::processEvents() sends are excluded, as described in QTBUG-67095.
+         */
         if (!isInputMessage(msg.message) && filterNativeEvent(&msg, result))
             return true;
 
@@ -540,13 +560,15 @@ namespace QWK {
         return false;
     }
 
-    // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1556
-    // In QWindowsContext::windowsProc(), the messages will be passed to all global native event
-    // filters, but because we have already filtered the messages in the hook WndProc function for
-    // convenience, Qt does not know we may have already processed the messages and thus will call
-    // DefWindowProc(). Consequently, we have to add a global native filter that forwards the result
-    // of the hook function, telling Qt whether we have filtered the events before. Since Qt only
-    // handles Windows window messages in the main thread, it is safe to do so.
+    /*
+     * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1556
+     *
+     * QWindowsContext::windowsProc() passes the messages to all global native event filters. The
+     * hooked window procedure has already handled some of them, which Qt does not know, and Qt
+     * would call DefWindowProc() for them. A global native event filter therefore forwards the
+     * result of the hooked procedure, which tells Qt whether a message was handled. Qt handles
+     * window messages only in the main thread, which makes the global state safe.
+     */
     class WindowsNativeEventFilter : public AppNativeEventFilter {
     public:
         struct MessageContext {
@@ -561,8 +583,7 @@ namespace QWK {
                                QT_NATIVE_EVENT_RESULT_TYPE *result) override {
             Q_UNUSED(eventType)
 
-            // It has been observed that the pointer that Qt gives us is sometimes null on some
-            // machines. We need to guard against it in such scenarios.
+            // Qt passes null pointers on some machines.
             if (!result || !message) {
                 return false;
             }
@@ -570,17 +591,22 @@ namespace QWK {
             auto msg = static_cast<const MSG *>(message);
             switch (msg->message) {
                 case WM_NCCALCSIZE: {
-                    // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1546
-                    // Qt needs to refer to the WM_NCCALCSIZE message data that hasn't been
-                    // processed, so we have to process it after Qt acquires the initial data.
-                    //
-                    // Only handle the managed window's own message. While its hooked window
-                    // procedure is on the stack, Qt may lay out the widgets synchronously (e.g.
-                    // when Windows maximizes or restores the window on a caption double-click,
-                    // Win+Up or snapping) and native child windows then receive WM_NCCALCSIZE
-                    // too. They must keep the default handling, otherwise they get the top-level
-                    // frame adjustments and their client area is shifted.
-                    // See https://github.com/stdware/qwindowkit/issues/256
+                    /*
+                     * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1546
+                     *
+                     * Qt reads the unprocessed data of WM_NCCALCSIZE, therefore the message is
+                     * processed after Qt has read it.
+                     *
+                     * Only the message of the managed window itself is handled. While its hooked
+                     * window procedure is on the stack, Qt can lay out the widgets synchronously,
+                     * for example when Windows maximizes or restores the window after a double
+                     * click on the caption, Win+Up or snapping, and native child windows then
+                     * receive WM_NCCALCSIZE as well. These windows keep the default handling,
+                     * because the frame adjustments of the top-level window would otherwise shift
+                     * their client area.
+                     *
+                     * See https://github.com/stdware/qwindowkit/issues/256
+                     */
                     const auto frame = currentMessage;
                     const auto ctx = frame ? frame->context.data() : nullptr;
                     const auto entry = g_wndProcHash->value(msg->hwnd);
@@ -598,27 +624,32 @@ namespace QWK {
                     break;
                 }
 
-                    // case WM_NCHITTEST: {
-                    //     // The child window must return HTTRANSPARENT when processing
-                    //     // WM_NCHITTEST for the parent window to receive WM_NCHITTEST.
-                    //     if (!currentMessage || !currentMessage->context) {
-                    //         auto rootHWnd = ::GetAncestor(msg->hwnd, GA_ROOT);
-                    //         if (rootHWnd != msg->hwnd) {
-                    //             if (auto ctx = g_wndProcHash->value(rootHWnd)) {
-                    //                 *result = HTTRANSPARENT;
-                    //                 return true;
-                    //             }
-                    //         }
-                    //     }
-                    //     break;
-                    // }
+                    /*
+                     * case WM_NCHITTEST: {
+                     *     // The child window must return HTTRANSPARENT when processing
+                     *     // WM_NCHITTEST for the parent window to receive WM_NCHITTEST.
+                     *     if (!currentMessage || !currentMessage->context) {
+                     *         auto rootHWnd = ::GetAncestor(msg->hwnd, GA_ROOT);
+                     *         if (rootHWnd != msg->hwnd) {
+                     *             if (auto ctx = g_wndProcHash->value(rootHWnd)) {
+                     *                 *result = HTTRANSPARENT;
+                     *                 return true;
+                     *             }
+                     *         }
+                     *     }
+                     *     break;
+                     * }
+                     */
             }
             return false;
         }
 
         static inline WindowsNativeEventFilter *instance = nullptr;
-        // Points into the synchronous WndProc stack. Each frame has its own guarded
-        // context, so nested messages cannot overwrite or resurrect an outer owner.
+        /*
+         * Points into the stack of the synchronous window procedure. Each frame has its own guarded
+         * context, therefore a nested message cannot overwrite or revive the owner of an outer
+         * frame.
+         */
         static inline const MessageContext *currentMessage = nullptr;
 
         static inline void install() {
@@ -636,57 +667,53 @@ namespace QWK {
         }
     };
 
-    // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1025
-    // We can see from the source code that Qt will filter out some messages first and then send the
-    // unfiltered messages to the event dispatcher. To activate the Snap Layout feature on Windows
-    // 11, we must process some non-client area messages ourselves, but unfortunately these messages
-    // have been filtered out already in that line, and thus we'll never have the chance to process
-    // them ourselves. This is Qt's low level platform specific code, so we don't have any official
-    // ways to change this behavior. But luckily we can replace the window procedure function of
-    // Qt's windows, and in this hooked window procedure function, we finally have the chance to
-    // process window messages before Qt touches them. So we reconstruct the MSG structure and send
-    // it to our own custom native event filter to do all the magic works. But since the system menu
-    // feature doesn't necessarily belong to the native implementation, we seperate the handling
-    // code and always process the system menu part in this function for both implementations.
-    //
-    // Original event flow:
-    //      [Entry]             Windows Message Queue
-    //                          |
-    //      [Qt Window Proc]    qwindowscontext.cpp#L1547: qWindowsWndProc()
-    //                              ```
-    //                              const bool handled = QWindowsContext::instance()->windowsProc
-    //                                  (hwnd, message, et, wParam, lParam, &result,
-    //                                  &platformWindow);
-    //                              ```
-    //                          |
-    //      [Non-Input Filter]  qwindowscontext.cpp#L1025: QWindowsContext::windowsProc()
-    //                              ```
-    //                              if (!isInputMessage(msg.message) &&
-    //                                  filterNativeEvent(&msg, result))
-    //                                  return true;
-    //                              ```
-    //                          |
-    //      [User Filter]       qwindowscontext.cpp#L1588: QWindowsContext::windowsProc()
-    //                              ```
-    //                              QAbstractEventDispatcher *dispatcher =
-    //                              QAbstractEventDispatcher::instance();
-    //                              qintptr filterResult = 0;
-    //                              if (dispatcher &&
-    //                              dispatcher->filterNativeEvent(nativeEventType(), msg,
-    //                              &filterResult)) {
-    //                                  *result = LRESULT(filterResult);
-    //                                  return true;
-    //                              }
-    //                              ```
-    //                          |
-    //      [Extra work]        The rest of QWindowsContext::windowsProc() and qWindowsWndProc()
-    //
-    // Notice: Only non-input messages will be processed by the user-defined global native event
-    // filter!!! These events are then passed to the widget class's own overridden
-    // QWidget::nativeEvent() as a local filter, where all native events can be handled, but we must
-    // create a new class derived from QWidget which we don't intend to. Therefore, we don't expect
-    // to process events from the global native event filter, but instead hook Qt's window
-    // procedure.
+    /*
+     * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/plugins/platforms/windows/qwindowscontext.cpp#L1025
+     * Qt filters some messages before it passes the remaining messages to the event dispatcher.
+     * The Snap Layout of Windows 11 requires the handling of non-client messages that this
+     * filtering removes, and the platform plugin of Qt offers no way to change the filtering.
+     * QWindowKit therefore replaces the window procedure of the Qt windows. The hooked procedure
+     * receives every message before Qt, rebuilds the MSG structure, and passes it to the window
+     * context. The system menu does not depend on the native implementation, therefore its
+     * handling is separate and always takes place in this procedure.
+     *
+     * Event flow of Qt without the hook:
+     *      [Entry]             Windows Message Queue
+     *                          |
+     *      [Qt Window Proc]    qwindowscontext.cpp#L1547: qWindowsWndProc()
+     *                              ```
+     *                              const bool handled = QWindowsContext::instance()->windowsProc
+     *                                  (hwnd, message, et, wParam, lParam, &result,
+     *                                  &platformWindow);
+     *                              ```
+     *                          |
+     *      [Non-Input Filter]  qwindowscontext.cpp#L1025: QWindowsContext::windowsProc()
+     *                              ```
+     *                              if (!isInputMessage(msg.message) &&
+     *                                  filterNativeEvent(&msg, result))
+     *                                  return true;
+     *                              ```
+     *                          |
+     *      [User Filter]       qwindowscontext.cpp#L1588: QWindowsContext::windowsProc()
+     *                              ```
+     *                              QAbstractEventDispatcher *dispatcher =
+     *                              QAbstractEventDispatcher::instance();
+     *                              qintptr filterResult = 0;
+     *                              if (dispatcher &&
+     *                              dispatcher->filterNativeEvent(nativeEventType(), msg,
+     *                              &filterResult)) {
+     *                                  *result = LRESULT(filterResult);
+     *                                  return true;
+     *                              }
+     *                              ```
+     *                          |
+     *      [Extra work]        The rest of QWindowsContext::windowsProc() and qWindowsWndProc()
+     *
+     * The global native event filters receive only the non-input messages. Every message reaches
+     * QWidget::nativeEvent() of the widget as a local filter, which would require a class derived
+     * from QWidget of the application. The window procedure is hooked instead, so that neither
+     * restriction applies.
+     */
 
     extern "C" LRESULT QT_WIN_CALLBACK QWKHookedWndProc(HWND hWnd, UINT message, WPARAM wParam,
                                                         LPARAM lParam) {
@@ -708,7 +735,7 @@ namespace QWK {
             return ::DefWindowProcW(hWnd, message, wParam, lParam);
         }
         const auto previousProc = entry->previousProc;
-        // Always deliver native teardown to the original chain, even after the agent is gone.
+        // WM_NCDESTROY always reaches the original procedure chain, also after the agent is gone.
         if (message == WM_NCDESTROY) {
             entry->destroying = true;
             const auto cleanup = qScopeGuard([hWnd, entry] {
@@ -722,34 +749,38 @@ namespace QWK {
             return ::CallWindowProcW(previousProc, hWnd, message, wParam, lParam);
         }
 
-        // QWindow may have been destroyed before WinIdChange event comes.
+        // The QWindow can be destroyed before the WinIdChange event arrives.
         auto ctx = entry->context.data();
         if (!ctx || !ctx->window()) {
             return ::CallWindowProcW(previousProc, hWnd, message, wParam, lParam);
         }
 
-        // Since Qt does the necessary processing of the WM_NCCALCSIZE message, we need to
-        // forward it right away and process it in our native event filter.
+        /*
+         * Qt processes WM_NCCALCSIZE itself, therefore the message is forwarded immediately and
+         * handled in the native event filter.
+         */
         if (message == WM_NCCALCSIZE) {
             return ::CallWindowProcW(previousProc, hWnd, message, wParam, lParam);
         }
 
-        // Try hooked procedure and save result
+        // The hooked procedure runs first, and its result is saved.
         const ManagedWindowGuard guard(ctx, hWnd);
         LRESULT result;
         const bool handled = ctx->windowProc(hWnd, message, wParam, lParam, &result);
         if (!guard.isCurrent())
             return result;
         if (handled) {
-            // https://github.com/stdware/qwindowkit/issues/45
-            // Forward the event to user-defined native event filters, there may be some messages
-            // that need to be processed by the user.
+            /*
+             * https://github.com/stdware/qwindowkit/issues/45
+             * The message is forwarded to the native event filters of the application, which can
+             * require some of the messages.
+             */
             std::ignore =
                 forwardFilteredEvent(ctx->window(), hWnd, message, wParam, lParam, &result);
             return result;
         }
 
-        // Continue dispatching.
+        // Dispatch continues.
         return ::CallWindowProcW(previousProc, hWnd, message, wParam, lParam);
     }
 
@@ -760,10 +791,12 @@ namespace QWK {
         Q_ASSERT(hWnd);
         Q_ASSERT(ctx);
 
-        // Qt creates a decorated HWND from its requested client geometry before
-        // we install the NCCALCSIZE hook. Removing the non-client area while
-        // keeping that HWND's size would turn the old frame into extra client
-        // pixels, on both the first setup and every subsequent recreation.
+        /*
+         * Qt creates a decorated HWND from its requested client geometry before the hook of
+         * WM_NCCALCSIZE is installed. Removing the non-client area while keeping the size of the
+         * HWND would turn the former frame into additional client pixels, at the first setup and at
+         * every recreation.
+         */
         RECT clientRect{};
         RECT frameRect{};
         const bool preserveClientGeometry = !isSystemBorderEnabled() &&
@@ -771,7 +804,7 @@ namespace QWK {
             ::GetWindowRect(hWnd, &frameRect);
 
         if (isSystemBorderEnabled()) {
-            // Inform Qt we want and have set custom margins
+            // Informs Qt that the window has custom margins.
             setInternalWindowFrameMargins(window, QMargins(0, -getTitleBarHeight(hWnd), 0, 0));
             if (!isCurrent())
                 return;
@@ -779,8 +812,10 @@ namespace QWK {
 
         auto entry = g_wndProcHash->value(hWnd);
         if (entry) {
-            // Our procedure is already somewhere in this HWND's chain. Installing it
-            // again over a later subclass would introduce a cycle in that chain.
+            /*
+             * The hooked procedure is already part of the chain of this HWND. Installing it again
+             * over a later subclass would create a cycle in the chain.
+             */
             if (entry->destroying || (entry->context && entry->context != ctx)) {
                 qWarning("QWindowKit: window already managed or being destroyed");
                 return;
@@ -798,12 +833,14 @@ namespace QWK {
         }
         entry->context = ctx;
 
-        // Install global native event filter
+        // Installation of the global native event filter
         WindowsNativeEventFilter::install();
 
-        // Force a WM_NCCALCSIZE message manually to avoid the title bar become visible
-        // while Qt is re-creating the window (such as setWindowFlag(s) calls). It has
-        // been observed by our users.
+        /*
+         * A WM_NCCALCSIZE is forced, because the title bar otherwise becomes visible while Qt
+         * recreates the window, for example in setWindowFlags(). Users of the library observed the
+         * issue.
+         */
         if (preserveClientGeometry && isWindowNoState(hWnd)) {
             ::SetWindowPos(hWnd, nullptr, frameRect.left, frameRect.top,
                            RECT_WIDTH(clientRect), RECT_HEIGHT(clientRect),
@@ -822,8 +859,10 @@ namespace QWK {
             return;
         entry->context = nullptr;
 
-        // Never unlink a later subclass. Keep the original procedure available until
-        // we can remove our hook, or until WM_NCDESTROY retires this HWND's entry.
+        /*
+         * A later subclass is never unlinked. The original procedure remains available until the
+         * hook can be removed, or until WM_NCDESTROY retires the entry of this HWND.
+         */
         if (!::IsWindow(hWnd)) {
             g_wndProcHash->remove(hWnd);
         } else if (!entry->destroying && reinterpret_cast<WNDPROC>(::GetWindowLongPtrW(
@@ -838,7 +877,7 @@ namespace QWK {
             }
         }
 
-        // Remove event filter if the all windows has been destroyed
+        // The event filter is removed after all windows are destroyed.
         if (g_wndProcHash->empty()) {
             WindowsNativeEventFilter::uninstall();
         }
@@ -895,9 +934,12 @@ namespace QWK {
         if (!m_windowId)
             return;
 
-        // https://github.com/microsoft/terminal/blob/71a6f26e6ece656084e87de1a528c4a8072eeabd/src/cascadia/WindowsTerminal/NonClientIslandWindow.cpp#L1025
-        // https://docs.microsoft.com/en-us/windows/win32/dwm/customframe#extending-the-client-frame
-        // Draw a black rectangle to make Windows native top border show
+        /*
+         * https://github.com/microsoft/terminal/blob/71a6f26e6ece656084e87de1a528c4a8072eeabd/src/cascadia/WindowsTerminal/NonClientIslandWindow.cpp#L1025
+         * https://docs.microsoft.com/en-us/windows/win32/dwm/customframe#extending-the-client-frame
+         *
+         * A black rectangle makes DWM show the native top border.
+         */
         QWK::drawWindows10BorderNative(reinterpret_cast<HWND>(m_windowId));
     }
 
@@ -958,7 +1000,7 @@ namespace QWK {
         const auto isCurrent = [self, revision] {
             return self && self->m_windowRevision == revision;
         };
-        // Reset the context data
+        // Reset of the context data
         mouseLeaveBlocked = false;
         lastHitTestResult = WindowPart::Outside;
         lastHitTestResultRaw = HTNOWHERE;
@@ -966,7 +1008,7 @@ namespace QWK {
         iconButtonClickLevel = 0;
         windows10BorderInactive = false;
 
-        // If the original window id is valid, remove all resources related
+        // Release of the resources of the previous window if its window id is valid
         if (oldWinId) {
             const auto oldHWnd = reinterpret_cast<HWND>(oldWinId);
             if (!restoringFrameRectAfterWinIdChange && isValidWindow(oldHWnd, false, true) &&
@@ -986,24 +1028,30 @@ namespace QWK {
             return;
         }
 
-        // Install window hook
+        // Installation of the window hook
         auto hWnd = reinterpret_cast<HWND>(winId);
         if (!isSystemBorderEnabled() &&
             !windowAttribute(QStringLiteral("extra-margins")).isValid()) {
             static auto margins = QVariant::fromValue(QMargins(1, 1, 1, 1));
 
-            // If we remove the system border, the window will lose its shadow. If dwm is enabled,
-            // then we need to set at least 1px margins, otherwise the following operation will
-            // fail with no effect.
-            // Install the default only once. Cached user margins and material
-            // ordering must survive native-window recreation and be replayed below.
+            /*
+             * Without the system border, the window loses its shadow. If DWM composition is
+             * enabled, the frame must be extended by at least 1 pixel, otherwise the extension has
+             * no effect.
+             *
+             * The default margins are installed only once. The cached margins of the user and the
+             * order of the materials survive the recreation of the native window and are applied
+             * again below.
+             */
             setWindowAttribute(QStringLiteral("extra-margins"), margins);
             if (!isCurrent())
                 return;
         }
 
-        // We should disable WS_SYSMENU, otherwise the system button icons will be visible if mica
-        // is enabled and the title bar is transparent.
+        /*
+         * WS_SYSMENU is removed, because the icons of the native system buttons otherwise appear if
+         * Mica is enabled and the title bar is transparent.
+         */
         {
             auto style = ::GetWindowLongPtrW(hWnd, GWL_STYLE);
             if (isSystemBorderEnabled()) {
@@ -1016,7 +1064,7 @@ namespace QWK {
 
         if (!isCurrent())
             return;
-        // Add managed window
+        // Registration of the managed window
         addManagedWindow(m_windowHandle, hWnd, this, isCurrent);
         if (!isCurrent())
             return;
@@ -1066,8 +1114,10 @@ namespace QWK {
 
         *result = FALSE;
 
-        // We should skip these messages otherwise we will get crashes.
-        // NOTE: WM_QUIT won't be posted to the WindowProc function.
+        /*
+         * These messages are not handled, because handling them crashes. WM_QUIT is never posted to
+         * a window procedure.
+         */
         switch (message) {
             case WM_DESTROY:
             case WM_CLOSE:
@@ -1114,7 +1164,7 @@ namespace QWK {
             }
         }
 
-        // Test snap layout
+        // Snap Layout
         if (snapLayoutHandler(hWnd, message, wParam, lParam, result)) {
             return true;
         }
@@ -1124,12 +1174,12 @@ namespace QWK {
             return true;
         }
 
-        // Whether to show system menu
+        // System menu
         if (!noSystemMenu && systemMenuHandler(hWnd, message, wParam, lParam, result)) {
             return true;
         }
 
-        // Forward to native event filter subscribers
+        // Forwarding to the native event filters of the application
         if (!m_nativeDispatch.isEmpty()) {
             MSG msg = createMessageBlock(hWnd, message, wParam, lParam);
             QT_NATIVE_EVENT_RESULT_TYPE res = 0;
@@ -1162,8 +1212,10 @@ namespace QWK {
     }
 
     bool Win32WindowContext::supportsSystemBackdrop() const {
-        // Use the official API on its documented baseline; older builds retain
-        // the project's private ACCENT_POLICY path instead of being rejected.
+        /*
+         * The official API is used from its documented minimum build. Earlier builds use the
+         * private ACCENT_POLICY path instead of rejecting the attribute.
+         */
         return isWin1122H2OrGreater();
     }
 
@@ -1214,13 +1266,15 @@ namespace QWK {
     }
 
     QMargins Win32WindowContext::effectiveExtraMargins(QMargins margins) const {
-        // A negative margin requests full-client glass; do not narrow that request.
+        // A negative margin requests glass over the whole client area, which is not narrowed.
         if (windows10BorderInactive && margins.left() >= 0 && margins.top() >= 0 &&
             margins.right() >= 0 && margins.bottom() >= 0) {
             const auto frame = windowAttribute(QStringLiteral("window-rect")).toRect();
-            // The inactive Windows 10 border needs the whole title bar extended to
-            // avoid a transparent seam. Preserve the application's other edges and
-            // any larger top extension, without storing this temporary correction.
+            /*
+             * The inactive Windows 10 border requires the frame to be extended over the whole title
+             * bar, because a transparent seam appears otherwise. The other edges of the application
+             * and a larger top extension are preserved, and the temporary correction is not stored.
+             */
             margins.setTop(qMax(margins.top(), -frame.top()));
         }
         return margins;
@@ -1230,8 +1284,10 @@ namespace QWK {
         const auto hwnd = reinterpret_cast<HWND>(m_windowId);
         Q_ASSERT(hwnd);
 
-        // Owned by the base setter/replay stack, so this remains usable even if
-        // a synchronous Windows callback deletes the context.
+        /*
+         * Owned by the stack of the setter or the replay of the base class, therefore the object
+         * remains usable if a synchronous Windows callback deletes the context.
+         */
         const auto *change = m_attributeChange;
         const DynamicApis &apis = DynamicApis::instance();
         const bool material = key == QStringLiteral("mica") || key == QStringLiteral("mica-alt") ||
@@ -1239,8 +1295,10 @@ namespace QWK {
                               key == QStringLiteral("dwm-blur");
         auto revision = materialRevision;
         const auto isCurrent = [this, change, material, &revision]() {
-            // These keys share native effects and margins. Keep successful nested
-            // effects, and partial state left by a failed nested rollback, intact.
+            /*
+             * The keys share native effects and margins. Successful nested effects, and the partial
+             * state left by a failed nested rollback, are kept.
+             */
             return change->isCurrent() && (!material || materialRevision == revision);
         };
         const auto ownMaterial = [this, &revision]() { revision = ++materialRevision; };
@@ -1248,15 +1306,20 @@ namespace QWK {
             return effectiveExtraMargins(
                 windowAttribute(QStringLiteral("extra-margins")).value<QMargins>());
         };
-        // Keep the historical left-only extension: full negative margins can expose
-        // the original accent-colored title bar. 65536 covers the client area without
-        // extending from the top, for both Widgets and Quick.
+        /*
+         * The frame is extended from the left edge only, because negative margins on all edges can
+         * expose the original title bar in the accent color. A left margin of 65536 covers the
+         * client area without an extension from the top, in Qt Widgets and in Qt Quick.
+         */
         const QMargins materialMargins(65536, 0, 0, 0);
         const auto applyEffect = [this, &isCurrent,
                                   &ownMaterial](const QMargins &margins, const auto &setEffect,
                                                 const char *effectName = "Effect") {
-            // Neither private Mica nor ACCENT_POLICY has a reliable readback contract.
-            // Change margins first, then leave the old effect untouched if they fail.
+            /*
+             * Neither the private Mica attribute nor ACCENT_POLICY can be read back reliably. The
+             * margins are changed first, and the previous effect remains unchanged if the margin
+             * change fails.
+             */
             const auto previousMargins = appliedFrameMargins;
             if (!applyFrameMargins(margins) || !isCurrent())
                 return false;
@@ -1265,7 +1328,7 @@ namespace QWK {
             if (!isCurrent())
                 return false;
             if (!accepted) {
-                // Preserve any successful newer extra-margins write in the callback.
+                // A newer successful write of extra-margins in the callback is preserved.
                 if (frameMarginsRevision == marginRevision) {
                     const bool restored = applyFrameMargins(previousMargins);
                     if (isCurrent() && !restored) {
@@ -1280,10 +1343,10 @@ namespace QWK {
             return true;
         };
         const auto &effectBugWorkaround = [this, hwnd, change, &isCurrent]() {
-            // We don't need the following *HACK* for QWidget windows.
-            // Completely based on actual experiments, root reason is totally unknown.
-
-            // TODO: add more descriptions
+            /*
+             * The following workaround is required for Qt Quick windows only. It was found by
+             * experiment, and the cause of the defect is unknown.
+             */
             if (m_host->isWidgetType()) {
                 return true;
             }
@@ -1324,7 +1387,10 @@ namespace QWK {
             const BOOL enable = attribute.toBool();
             const auto attr = isWin1020H1OrGreater() ? _DWMWA_USE_IMMERSIVE_DARK_MODE
                                                      : _DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1;
-            // Reject a failed per-window write before changing process-wide menu policy.
+            /*
+             * A failed write to the window is rejected before the menu policy of the process
+             * changes.
+             */
             if (FAILED(setWindowDwmAttribute(attr, &enable, sizeof(enable))) || !isCurrent())
                 return false;
             if (isWin101903OrGreater())
@@ -1349,8 +1415,11 @@ namespace QWK {
                                  : key == QStringLiteral("mica") ? _DWMSBT_MAINWINDOW
                                                                  : _DWMSBT_TABBEDWINDOW;
             if (!applyEffect(enable ? materialMargins : restoredMargins(), [&]() {
-                    // Retain the undocumented 22000 Mica attribute 1029 for both
-                    // enable and disable. Do not gate it on the official API baseline.
+                    /*
+                     * Build 22000 uses the undocumented Mica attribute 1029 for enabling and
+                     * disabling. The minimum build of the official API does not apply to the
+                     * attribute.
+                     */
                     return SUCCEEDED(modern ? setSystemBackdrop(backdrop)
                                             : setWindowDwmAttribute(_DWMWA_MICA_EFFECT, &enable,
                                                                     sizeof(enable)));
@@ -1367,10 +1436,12 @@ namespace QWK {
                 return false;
             }
 
-            // Preserve the project's original private-API hack (0e9c2e4) on 21H2.
-            // Unlike the official backdrop attribute, ACCENT_POLICY works before 22621.
-            // The zero gradient uses the historical #AABBGGRR value; luminosity flags
-            // are deliberately retained rather than replacing this with ordinary blur.
+            /*
+             * Windows 11 21H2 uses the private ACCENT_POLICY, which works before build 22621,
+             * unlike the official backdrop attribute. The gradient color is 0 in the #AABBGGRR
+             * format. The luminosity flags are retained deliberately, and the effect is not
+             * replaced by an ordinary blur.
+             */
             ACCENT_POLICY requestedAccent{};
             requestedAccent.dwAccentState =
                 attribute.toBool() ? ACCENT_ENABLE_ACRYLICBLURBEHIND : ACCENT_DISABLED;
@@ -1384,8 +1455,10 @@ namespace QWK {
                 return effectBugWorkaround();
             }
 
-            // Snapshot the actual backdrop, which may have been set by Mica/Mica Alt
-            // or by the application. The cached acrylic boolean cannot describe it.
+            /*
+             * The actual backdrop is recorded, because Mica, Mica Alt or the application can have
+             * set it, and the cached acrylic value cannot describe it.
+             */
             int previous = _DWMSBT_AUTO;
             if (FAILED(querySystemBackdrop(&previous)) || !isCurrent())
                 return false;
@@ -1394,18 +1467,21 @@ namespace QWK {
             if (FAILED(setSystemBackdrop(requested)) || !isCurrent())
                 return false;
 
-            // Use the same left-only extension as the other materials (see above).
+            // The frame is extended from the left edge only, as for the other materials.
             const bool extended = applyFrameMargins(margins);
-            // Never roll back onto a replacement HWND or over a successful inner write.
+            // No rollback applies to a replacement HWND or over a successful inner write.
             if (!isCurrent())
                 return false;
             if (!extended) {
                 const bool restored = SUCCEEDED(setSystemBackdrop(previous));
                 if (isCurrent() && !restored) {
                     ownMaterial();
-                    // DWM has no atomic backdrop+margins operation. Keep the cache at
-                    // its last successful value, report failure and make drift visible.
-                    // A subsequent explicit write re-queries DWM and can repair it.
+                    /*
+                     * DWM has no atomic operation for the backdrop and the margins. The cache keeps
+                     * its last successful value, and the failure is reported, so that a deviation
+                     * of the native state remains detectable. A later explicit write queries DWM
+                     * again and can repair the state.
+                     */
                     qWarning(
                         "QWindowKit: Acrylic backdrop rollback failed; retry the effect update.");
                 }
@@ -1416,7 +1492,7 @@ namespace QWK {
         }
 
         if (key == QStringLiteral("dwm-blur")) {
-            // Extending window frame would break this effect for some unknown reason.
+            // An extended frame breaks the effect for an unknown reason.
             if (!applyEffect(restoredMargins(),
                              [&]() { return setBlurBehind(attribute.toBool()); }))
                 return false;
@@ -1442,7 +1518,7 @@ namespace QWK {
 
     QWK_USED static constexpr const struct {
         const WPARAM wParam = MAKEWPARAM(44500, 61897);
-        const LPARAM lParam = MAKELPARAM(62662, 44982); // Not used. Reserve for future use.
+        const LPARAM lParam = MAKELPARAM(62662, 44982); // Unused and reserved.
     } kMessageTag;
 
     static inline quint64 getKeyState() {
@@ -1481,17 +1557,20 @@ namespace QWK {
         const int myMsg = overrideMessage.value_or(message);
         const auto wParamNew = [myMsg, wParam]() -> WPARAM {
             if (myMsg == WM_NCMOUSELEAVE) {
-                // wParam is always ignored in mouse leave messages, but here we
-                // give them a special tag to be able to distinguish which messages
-                // are sent by ourselves.
+                /*
+                 * Windows ignores the wParam of a mouse leave message. The emulated message carries
+                 * a tag in wParam, which distinguishes it from the messages of the system.
+                 */
                 return kMessageTag.wParam;
             }
             const WPARAM keyState = getKeyState();
             const auto buttonState = [keyState](WPARAM button, bool pressed) {
                 return pressed ? (keyState | button) : (keyState & ~button);
             };
-            // The queued transition specifies the button state even after the physical state
-            // changes.
+            /*
+             * The queued transition specifies the button state even after the physical state
+             * changes.
+             */
             switch (myMsg) {
                 case WM_NCLBUTTONDOWN:
                 case WM_NCLBUTTONDBLCLK:
@@ -1542,7 +1621,7 @@ namespace QWK {
 #  define SEND_MESSAGE ::PostMessageW
 #endif
         switch (myMsg) {
-            case WM_NCHITTEST: // Treat hit test messages as mouse move events.
+            case WM_NCHITTEST: // A hit test message is treated as a mouse move.
             case WM_NCMOUSEMOVE:
                 SEND_MESSAGE(hWnd, WM_MOUSEMOVE, wParamNew, lParamNew);
                 break;
@@ -1598,7 +1677,7 @@ namespace QWK {
                 SEND_MESSAGE(hWnd, WM_MOUSELEAVE, wParamNew, lParamNew);
                 break;
             default:
-                // unreachable
+                // Unreachable.
                 break;
         }
 
@@ -1625,14 +1704,14 @@ namespace QWK {
         switch (message) {
             case WM_MOUSELEAVE: {
                 if (wParam != kMessageTag.wParam) {
-                    // Qt will call TrackMouseEvent() to get the WM_MOUSELEAVE message when it
-                    // receives WM_MOUSEMOVE messages, and since we are converting every
-                    // WM_NCMOUSEMOVE message to WM_MOUSEMOVE message and send it back to the window
-                    // to be able to hover our controls, we also get lots of WM_MOUSELEAVE messages
-                    // at the same time because of the reason above, and these superfluous mouse
-                    // leave events cause Qt to think the mouse has left the control, and thus we
-                    // actually lost the hover state. So we filter out these superfluous mouse leave
-                    // events here to avoid this issue.
+                    /*
+                     * Qt calls TrackMouseEvent() for every WM_MOUSEMOVE, which makes Windows send
+                     * WM_MOUSELEAVE. The context converts every WM_NCMOUSEMOVE over a system button
+                     * into WM_MOUSEMOVE, so that Qt shows the hover state of the button, and
+                     * Windows then sends many superfluous WM_MOUSELEAVE messages. Qt would treat
+                     * them as the mouse leaving the control and clear the hover state, therefore
+                     * they are filtered here.
+                     */
                     DWORD dwScreenPos = ::GetMessagePos();
                     POINT screenPoint{GET_X_LPARAM(dwScreenPos), GET_Y_LPARAM(dwScreenPos)};
                     ::ScreenToClient(hWnd, &screenPoint);
@@ -1640,9 +1719,11 @@ namespace QWK {
                                                                           m_windowHandle.data());
                     auto dummy = WindowAgentBase::Unknown;
                     if (isInSystemButtons(qtScenePos, &dummy)) {
-                        // We must record whether the last WM_MOUSELEAVE was filtered, because if
-                        // Qt does not receive this message it will not call TrackMouseEvent()
-                        // again, resulting in the client area not responding to any mouse event.
+                        /*
+                         * Whether the last WM_MOUSELEAVE was filtered is recorded, because Qt calls
+                         * TrackMouseEvent() again only after it has received WM_MOUSELEAVE. Without
+                         * the record, the client area stops responding to mouse input.
+                         */
                         mouseLeaveBlocked = true;
                         *result = FALSE;
                         return true;
@@ -1653,9 +1734,11 @@ namespace QWK {
             }
 
             case WM_MOUSEMOVE: {
-                // At appropriate time, we will call TrackMouseEvent() for Qt. Simultaneously,
-                // we unset `mouseLeaveBlocked` mark and pretend as if Qt has received
-                // WM_MOUSELEAVE.
+                /*
+                 * When the mouse is outside the system buttons, the context calls TrackMouseEvent()
+                 * on behalf of Qt and clears mouseLeaveBlocked, as if Qt had received the filtered
+                 * WM_MOUSELEAVE.
+                 */
                 if (lastHitTestResult != WindowPart::ChromeButton && mouseLeaveBlocked) {
                     mouseLeaveBlocked = false;
                     requestForMouseLeaveMessage(hWnd, false);
@@ -1682,57 +1765,61 @@ namespace QWK {
             case WM_NCMOUSEHOVER: {
                 if (message == WM_NCMOUSEMOVE) {
                     if (lastHitTestResult != WindowPart::ChromeButton) {
-                        // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/widgets/kernel/qwidgetwindow.cpp#L472
-                        // When the mouse press event arrives, QWidgetWindow will implicitly grab
-                        // the top widget right under the mouse, and set `qt_button_down` to this
-                        // widget. At this time, no other widgets will accept the mouse event until
-                        // QWidgetWindow receives the mouse release event, then set `qt_button_down`
-                        // to null.
+                        /*
+                         * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/widgets/kernel/qwidgetwindow.cpp#L472
+                         * At a mouse press, QWidgetWindow implicitly grabs the topmost widget under
+                         * the mouse and sets qt_button_down to the widget. No other widget accepts
+                         * mouse events until QWidgetWindow receives the mouse release and resets
+                         * qt_button_down to null.
+                         */
 
-                        // Imagine the following situation, now the main window has a pop-up menu,
-                        // the focus is not on the main window, if we click outside the pop-up menu,
-                        // the menu will close, which seems to be completely fine. But if we close
-                        // the menu by clicking on the title bar draggable area, then other widgets
-                        // won't accept the mouse message afterwards.
+                        /*
+                         * A click outside an open pop-up menu closes the menu. If the click is on
+                         * the draggable area of the title bar, the other widgets stop accepting
+                         * mouse input afterwards.
+                         */
 
-                        // Here's the reason.
-                        // When the mouse is placed in the draggable area of the title bar, there
-                        // are two situations.
+                        // Two cases exist if the mouse is in the draggable area of the title bar.
 
-                        // 1. If the focus is on the main window, and the last result of
-                        // WM_NCHITTEST is HTCAPTION, the mouse click event in the title bar is
-                        // taken over by Windows and Qt does not receive the mouse click event.
+                        /*
+                         * 1. If the main window has the focus and the last result of WM_NCHITTEST
+                         * is HTCAPTION, Windows handles the click in the title bar, and Qt does not
+                         * receive it.
+                         */
 
-                        // 2. If the main window has a pop-up menu, it is completely different. When
-                        // the mouse is pressed on the title bar, Windows sends the WM_LBUTTONDOWN
-                        // message to the window plane of the pop-up menu, the menu is closed, but
-                        // Qt will continue to forward the event to the QWidget under the mouse, and
-                        // the event will be processed by QWidgetWindow, causing the title bar
-                        // widget to be implicitly grabbed. After the menu is closed, Windows
-                        // immediately sends WM_NCHITTEST, because the mouse is in the title bar
-                        // draggable area, the result is HTCAPTION, so when the mouse is released,
-                        // Windows sends WM_NCLBUTTONUP, which is a non-client message, and it
-                        // will be ignored by Qt. As a consequence, QWidgetWindow can't receive a
-                        // mouse release message in the client area, so the grab remains, and other
-                        // widgets cannot receive mouse events.
+                        /*
+                         * 2. If the main window has an open pop-up menu, a press on the title bar
+                         * makes Windows send WM_LBUTTONDOWN to the window of the pop-up menu, which
+                         * closes the menu. Qt forwards the event to the QWidget under the mouse,
+                         * and the processing by QWidgetWindow grabs the title bar widget
+                         * implicitly. After the menu closes, Windows sends WM_NCHITTEST at once,
+                         * and the result is HTCAPTION, because the mouse is in the draggable area.
+                         * The release therefore arrives as WM_NCLBUTTONUP, a non-client message
+                         * that Qt ignores. QWidgetWindow receives no release in the client area,
+                         * the grab remains, and other widgets receive no mouse events.
+                         */
 
-                        // Since we didn't watch the menu window, we cannot capture any mouse
-                        // press events sent by Windows, so we cannot solve this problem by
-                        // recording mouse events. Fortunately, we found that the main window will
-                        // receive a WM_NCMOUSEMOVE message immediately after the menu is closed, so
-                        // we just manually send a mouse release event when this message arrives and
-                        // set qt_button_down to null. Don't worry, when receiving WM_NCMOUSEMOVE,
-                        // there shouldn't be any control in the state of being grabbed.
+                        /*
+                         * The context does not observe the menu window and cannot capture the mouse
+                         * press, therefore the press cannot be recorded. The main window receives
+                         * WM_NCMOUSEMOVE immediately after the menu closes, and the context then
+                         * posts a mouse release and clears qt_button_down. When WM_NCMOUSEMOVE
+                         * arrives, no control can legitimately hold the grab.
+                         */
 
-                        // In the native window, although QWidgetWindow handles the forwarded mouse
-                        // press event when the menu is closed, since the native title bar is not a
-                        // QWidget, no widget will be grabbed, and `qt_button_down` remains empty,
-                        // the above problems would not arise.
+                        /*
+                         * A window with the native title bar does not have the problem.
+                         * QWidgetWindow also handles the forwarded press when the menu closes, but
+                         * the native title bar is not a QWidget, therefore no widget is grabbed,
+                         * and qt_button_down remains null.
+                         */
 
                         m_delegate->resetQtGrabbedControl(m_host);
 
-                        // If the mouse moves from chrome buttons to other non-client areas, a
-                        // WM_MOUSELEAVE message should be sent.
+                        /*
+                         * If the mouse moves from a system button to another part of the non-client
+                         * area, a WM_MOUSELEAVE is sent.
+                         */
                         if (mouseLeaveBlocked) {
                             emulateClientAreaMessage(hWnd, message, wParam, lParam,
                                                      WM_NCMOUSELEAVE);
@@ -1743,10 +1830,11 @@ namespace QWK {
                 if (lastHitTestResult == WindowPart::ChromeButton) {
                     const ManagedWindowGuard guard(this, hWnd);
                     if (message == WM_NCMOUSEMOVE) {
-                        // ### FIXME FIXME FIXME
-                        // ### FIXME: Calling DefWindowProc() here is really dangerous, investigate
-                        // how to avoid doing this.
-                        // ### FIXME FIXME FIXME
+                        /*
+                         * DefWindowProc() is called for WM_NCMOUSEMOVE over a system button, and
+                         * the call can process messages in a nested loop. Whether the call can be
+                         * avoided is unverified.
+                         */
                         *result = ::DefWindowProcW(hWnd, WM_NCMOUSEMOVE, wParam, lParam);
                         if (!guard.isCurrent())
                             return true;
@@ -1758,10 +1846,11 @@ namespace QWK {
                         switch (message) {
                             case WM_NCLBUTTONDOWN:
                                 if (iconButtonClickLevel == 0) {
-                                    // A message of WM_SYSCOMMAND with SC_MOUSEMENU will be sent by
-                                    // Windows, and the current control flow will be blocked by the
-                                    // menu while Windows will create and execute a new event loop
-                                    // until the menu returns
+                                    /*
+                                     * Windows sends WM_SYSCOMMAND with SC_MOUSEMENU and runs a
+                                     * nested event loop until the menu closes, which blocks the
+                                     * current control flow.
+                                     */
                                     iconButtonClickTime = ::GetTickCount64();
                                     *result = ::DefWindowProcW(hWnd, message, wParam, lParam);
                                     if (!guard.isCurrent())
@@ -1773,15 +1862,17 @@ namespace QWK {
                                     if (iconButtonClickLevel & IconButtonDoubleClicked) {
                                         iconButtonClickLevel = 0;
                                     }
-                                    // Otherwise, no need to reset `iconButtonClickLevel` if not to
-                                    // close, if it has value, there must be another incoming
-                                    // WM_NCLBUTTONDOWN
+                                    /*
+                                     * In the other cases, iconButtonClickLevel is not reset,
+                                     * because a nonzero value implies that another WM_NCLBUTTONDOWN
+                                     * follows.
+                                     */
                                 } else {
                                     iconButtonClickLevel = 0;
                                 }
                                 break;
                             case WM_NCLBUTTONDBLCLK:
-                                // A message of WM_SYSCOMMAND with SC_CLOSE will be sent by Windows
+                                // Windows sends WM_SYSCOMMAND with SC_CLOSE.
                                 *result = ::DefWindowProcW(hWnd, message, wParam, lParam);
                                 break;
                             default:
@@ -1790,9 +1881,10 @@ namespace QWK {
                                 break;
                         }
                     } else {
-                        // According to MSDN, we should return non-zero for X button messages to
-                        // indicate we have handled these messages (due to historical reasons), for
-                        // all other messages we should return zero instead.
+                        /*
+                         * For historical reasons, a window procedure returns a nonzero value for
+                         * the handled X button messages and zero for the other mouse messages.
+                         */
                         *result =
                             (((message >= WM_NCXBUTTONDOWN) && (message <= WM_NCXBUTTONDBLCLK))
                                  ? TRUE
@@ -1807,29 +1899,35 @@ namespace QWK {
             case WM_NCMOUSELEAVE: {
                 const WindowPart currentWindowPart = lastHitTestResult;
                 if (currentWindowPart == WindowPart::ChromeButton) {
-                    // If we press on the chrome button and move mouse, Windows will take the
-                    // pressing area as HTCLIENT which maybe because of our former retransmission of
-                    // WM_NCLBUTTONDOWN, as a result, a WM_NCMOUSELEAVE will come immediately and a
-                    // lot of WM_MOUSEMOVE will come if we move the mouse, we should track the mouse
-                    // in advance. (May be redundant?)
+                    /*
+                     * After a press on a system button and a mouse movement, Windows treats the
+                     * pressed area as HTCLIENT, presumably because of the forwarded
+                     * WM_NCLBUTTONDOWN. A WM_NCMOUSELEAVE then arrives immediately, followed by
+                     * many WM_MOUSEMOVE messages, therefore the mouse is tracked in advance.
+                     * Whether the tracking is still required is unverified.
+                     */
                     if (mouseLeaveBlocked) {
                         mouseLeaveBlocked = false;
                         requestForMouseLeaveMessage(hWnd, false);
                     }
                 } else {
                     if (mouseLeaveBlocked) {
-                        // The mouse is moving from the chrome button to other non-client area, we
-                        // should emulate a WM_MOUSELEAVE message to reset the button state.
+                        /*
+                         * The mouse moves from a system button to another part of the non-client
+                         * area. An emulated WM_MOUSELEAVE resets the state of the button.
+                         */
                         emulateClientAreaMessage(hWnd, message, wParam, lParam, WM_NCMOUSELEAVE);
                     }
 
                     if (currentWindowPart == WindowPart::Outside) {
-                        // Notice: we're not going to clear window part cache when the mouse leaves
-                        // window from client area, which means we will get previous window part as
-                        // HTCLIENT if the mouse leaves window from client area and enters window
-                        // from non-client area, but it has no bad effect.
-
-                        // Why do we need to call this function here?
+                        /*
+                         * The cached window part is not cleared when the mouse leaves the window
+                         * from the client area. If the mouse then enters through the non-client
+                         * area, the cached part is still HTCLIENT, which has no adverse effect.
+                         *
+                         * The reason for resetting the grab of Qt here is not recorded. The call is
+                         * kept because its removal is untested.
+                         */
                         m_delegate->resetQtGrabbedControl(m_host);
                     }
                 }
@@ -1848,86 +1946,31 @@ namespace QWK {
         Q_ASSERT(result);
         switch (message) {
             case WM_NCHITTEST: {
-                // 原生Win32窗口只有顶边是在窗口内部resize的，其余三边都是在窗口
-                // 外部进行resize的，其原理是，WS_THICKFRAME这个窗口样式会在窗
-                // 口的左、右和底边添加三个透明的resize区域，这三个区域在正常状态
-                // 下是完全不可见的，它们由DWM负责绘制和控制。这些区域的宽度等于
-                // (SM_CXSIZEFRAME + SM_CXPADDEDBORDER)，高度等于
-                // (SM_CYSIZEFRAME + SM_CXPADDEDBORDER)，在100%缩放时，均等
-                // 于8像素。它们属于窗口区域的一部分，但不属于客户区，而是属于非客
-                // 户区，因此GetWindowRect获取的区域中是包含这三个resize区域的，
-                // 而GetClientRect获取的区域是不包含它们的。当把
-                // DWMWA_EXTENDED_FRAME_BOUNDS作为参数调用
-                // DwmGetWindowAttribute时，也能获取到一个窗口大小，这个大小介
-                // 于前面两者之间，暂时不知道这个数据的意义及其作用。我们在
-                // WM_NCCALCSIZE消息的处理中，已经把整个窗口都设置为客户区了，也
-                // 就是说，我们的窗口已经没有非客户区了，因此那三个透明的resize区
-                // 域，此刻也已经成为窗口客户区的一部分了，从而变得不透明了。所以
-                // 现在的resize，看起来像是在窗口内部resize，是因为原本透明的地方
-                // 现在变得不透明了，实际上，单纯从范围上来看，现在我们resize的地方，
-                // 就是普通窗口的边框外部，那三个透明区域的范围。
-                // 因此，如果我们把边框完全去掉（就是我们正在做的事情），resize就
-                // 会看起来是在内部进行，这个问题通过常规方法非常难以解决。我测试过
-                // QQ和钉钉的窗口，它们的窗口就是在外部resize，但实际上它们是通过
-                // 把窗口实际的内容，嵌入到一个完全透明的但尺寸要大一圈的窗口中实现
-                // 的，虽然看起来效果还不错，但对于此项目而言，代码和窗口结构过于复
-                // 杂，因此我没有采用此方案。然而，对于具体的软件项目而言，其做法也
-                // 不失为一个优秀的解决方案，毕竟其在大多数条件下的表现都还可以。
-                //
-                // 和1.x的做法不同，现在的2.x选择了保留窗口三边，去除整个窗口顶部，
-                // 好处是保留了系统的原生边框，外观较好，且与系统结合紧密，而且resize
-                // 的表现也有很大改善，缺点是需要自行绘制顶部边框线。原本以为只能像
-                // Windows Terminal那样在WM_PAINT里搞黑魔法，但后来发现，其实只
-                // 要颜色相近，我们自行绘制一根实线也几乎能以假乱真，而且这样也不会
-                // 破坏Qt自己的绘制系统，能做到不依赖黑魔法就能实现像Windows Terminal
-                // 那样外观和功能都比较完美的自定义边框。
-
-                // A normal Win32 window can be resized outside of it. Here is the
-                // reason: the WS_THICKFRAME window style will cause a window has three
-                // transparent areas beside the window's left, right and bottom
-                // edge. Their width or height is eight pixels if the window is not
-                // scaled. In most cases, they are totally invisible. It's DWM's
-                // responsibility to draw and control them. They exist to let the
-                // user resize the window, visually outside of it. They are in the
-                // window area, but not the client area, so they are in the
-                // non-client area actually. But we have turned the whole window
-                // area into client area in WM_NCCALCSIZE, so the three transparent
-                // resize areas also become a part of the client area and thus they
-                // become visible. When we resize the window, it looks like we are
-                // resizing inside of it, however, that's because the transparent
-                // resize areas are visible now, we ARE resizing outside of the
-                // window actually. But I don't know how to make them become
-                // transparent again without breaking the frame shadow drawn by DWM.
-                // If you really want to solve it, you can try to embed your window
-                // into a larger transparent window and draw the frame shadow
-                // yourself. As what we have said in WM_NCCALCSIZE, you can only
-                // remove the top area of the window, this will let us be able to
-                // resize outside of the window and don't need much process in this
-                // message, it looks like a perfect plan, however, the top border is
-                // missing due to the whole top area is removed, and it's very hard
-                // to bring it back because we have to use a trick in WM_PAINT
-                // (learned from Windows Terminal), but no matter what we do in
-                // WM_PAINT, it will always break the backing store mechanism of Qt,
-                // so actually we can't do it. And it's very difficult to do such
-                // things in NativeEventFilters as well. What's worse, if we really
-                // do this, the four window borders will become white and they look
-                // horrible in dark mode. This solution only supports Windows 10
-                // because the border width on Win10 is only one pixel, however it's
-                // eight pixels on Windows 7 so preserving the three window borders
-                // looks terrible on old systems.
-                //
-                // Unlike the 1.x code, we choose to preserve the three edges of the
-                // window in 2.x, and get rid of the whole top part of the window.
-                // There are quite some advantages such as the appearance looks much
-                // better and due to we have the original system window frame, our
-                // window can behave just like a normal Win32 window even if we now
-                // doesn't have a title bar at all. Most importantly, the flicker and
-                // jitter during window resizing is totally gone now. The disadvantage
-                // is we have to draw a top frame border ourselves. Previously I thought
-                // we have to do the black magic in WM_PAINT just like what Windows
-                // Terminal does, however, later I found that if we choose a proper
-                // color, our homemade top border can almost have exactly the same
-                // appearance with the system's one.
+                /*
+                 * A Win32 window with WS_THICKFRAME is resized outside its visible area. The style
+                 * adds three transparent resize areas beside the left, right and bottom edges, 8
+                 * pixels wide at 100 percent scaling, which DWM draws and controls. They belong to
+                 * the window area but not to the client area, and therefore to the non-client area.
+                 *
+                 * If WM_NCCALCSIZE turned the whole window area into client area, the resize areas
+                 * would become part of the client area and visible, and resizing would appear to
+                 * happen inside the window. Making them transparent again would break the frame
+                 * shadow of DWM. Embedding the window into a larger transparent window with a
+                 * custom shadow would avoid this, but the embedding complicates the code and the
+                 * window structure. Removing only the top area of the window avoids it as well.
+                 * Removing the top area, however, also removes the top border, which can
+                 * only be restored with painting in WM_PAINT as Windows Terminal does. Such
+                 * painting breaks the backing store of Qt and cannot be done from a native event
+                 * filter either. The four borders would also become white, which is unsuitable for
+                 * the dark mode, and the 8 pixel borders of Windows 7 would look worse than the 1
+                 * pixel borders of Windows 10.
+                 *
+                 * QWindowKit therefore keeps the left, right and bottom edges of the native frame
+                 * and removes the whole top part. The window keeps the appearance and the behavior
+                 * of a native Win32 window without a title bar, and resizing causes no flicker or
+                 * jitter. The top border is painted by QWindowKit, and a suitable color makes it
+                 * indistinguishable from the border of the system.
+                 */
                 [[maybe_unused]] const auto &hitTestRecorder = qScopeGuard([this, result]() {
                     lastHitTestResultRaw = int(*result);
                     lastHitTestResult = getHitWindowPart(lastHitTestResultRaw);
@@ -1950,25 +1993,33 @@ namespace QWK {
                 bool isFixedSize = isHostSizeFixed();
                 WindowAgentBase::SystemButton sysButtonType = WindowAgentBase::Unknown;
                 bool isInCaptionButtons = isInSystemButtons(qtScenePos, &sysButtonType);
-                static constexpr bool dontOverrideCursor = false; // ### TODO
+                /*
+                 * Reserved switch that makes the hit test treat the window as not resizable, so
+                 * that the resize cursors never appear. No setting exposes the switch.
+                 */
+                static constexpr bool dontOverrideCursor = false;
 
                 if (isInCaptionButtons) {
-                    // Firstly, we set the hit test result to a default value to be able to detect
-                    // whether we have changed it or not afterwards.
+                    /*
+                     * The result starts with a default value, which shows afterwards whether a
+                     * branch has changed it.
+                     */
                     *result = HTNOWHERE;
-                    // Even if the mouse is inside the chrome button area now, we should still allow
-                    // the user to be able to resize the window with the top or right window border,
-                    // this is also the normal behavior of a native Win32 window (but only when the
-                    // window is not maximized/fullscreen/minimized, of course).
+                    /*
+                     * The top and right borders remain resizable inside the area of a system
+                     * button, as in a native Win32 window, unless the window is maximized, full
+                     * screen or minimized.
+                     */
                     static constexpr const quint8 kBorderSize = 2;
                     bool isTop = nativeLocalPos.y <= kBorderSize;
                     bool isLeft = nativeLocalPos.x <= kBorderSize;
                     bool isRight = nativeLocalPos.x > clientWidth - kBorderSize;
                     if ((isTop || isLeft || isRight) && isWindowNoState(hWnd)) {
                         if (isFixedSize || dontOverrideCursor) {
-                            // The user doesn't want the window to be resized, so we tell
-                            // Windows we are in the client area so that the controls beneath
-                            // the mouse cursor can still be hovered or clicked.
+                            /*
+                             * The window is not resizable, and HTCLIENT keeps the controls below
+                             * the cursor hoverable and clickable.
+                             */
                             *result = HTCLIENT;
                         } else {
                             if (isTop) {
@@ -2001,9 +2052,10 @@ namespace QWK {
                         }
                     }
                     if (*result == HTNOWHERE) {
-                        // OK, we are now really inside one of the chrome buttons, tell Windows the
-                        // exact role of our button. The Snap Layout feature introduced in Windows
-                        // 11 won't work without this.
+                        /*
+                         * The cursor is inside a system button, and the result reports the role of
+                         * the button. The Snap Layout of Windows 11 requires this result.
+                         */
                         switch (sysButtonType) {
                             case WindowAgentBase::WindowIcon:
                                 *result = HTSYSMENU;
@@ -2021,14 +2073,15 @@ namespace QWK {
                                 *result = HTCLOSE;
                                 break;
                             default:
-                                // unreachable
+                                // Unreachable.
                                 break;
                         }
                     }
                     if (*result == HTNOWHERE) {
-                        // OK, it seems we are not inside the window resize area, nor inside the
-                        // chrome buttons, tell Windows we are in the client area to let Qt handle
-                        // this event.
+                        /*
+                         * The cursor is neither in a resize area nor in a system button. HTCLIENT
+                         * lets Qt handle the input.
+                         */
                         *result = HTCLIENT;
                     }
                     return true;
@@ -2041,24 +2094,29 @@ namespace QWK {
                 bool isInBottomBorder = nativeLocalPos.y > clientHeight - frameSize;
                 bool isInTitleBar = isInTitleBarDraggableArea(qtScenePos);
 
-                // OK, we are not inside any chrome buttons, try to find out which part of the
-                // window are we hitting.
+                /*
+                 * The cursor is outside the system buttons. The following code determines the part
+                 * of the window under the cursor.
+                 */
 
                 bool max = isMaximized(hWnd);
                 bool full = isFullScreen(hWnd);
 
                 if (isSystemBorderEnabled()) {
-                    // This will handle the left, right and bottom parts of the frame
-                    // because we didn't change them.
+                    /*
+                     * This handles the left, right and bottom parts of the frame, which the context
+                     * does not change.
+                     */
                     LRESULT originalHitTestResult = ::DefWindowProcW(hWnd, WM_NCHITTEST, 0, lParam);
                     if (originalHitTestResult != HTCLIENT) {
-                        // Even if the window is not resizable, we still can't return HTCLIENT here
-                        // because when we enter this code path, it means the mouse cursor is
-                        // outside the window, that is, the three transparent window resize area.
-                        // Returning HTCLIENT will confuse Windows, we can't put our controls there
-                        // anyway.
-                        *result = HTNOWHERE; // Make sure we can know we don't set any value
-                                             // explicitly later.
+                        /*
+                         * The cursor is outside the visible window, in one of the three transparent
+                         * resize areas. HTCLIENT is not returned even for a window that is not
+                         * resizable, because no control of the application can be there, and the
+                         * result would confuse Windows.
+                         */
+                        // HTNOWHERE remains if no branch below assigns another result.
+                        *result = HTNOWHERE;
                         if (originalHitTestResult == HTCAPTION) {
                         } else if (isFixedSize || dontOverrideCursor) {
                             *result = HTBORDER;
@@ -2112,15 +2170,16 @@ namespace QWK {
                         *result = isInTitleBar ? HTCAPTION : HTCLIENT;
                         return true;
                     }
-                    // At this point, we know that the cursor is inside the client area,
-                    // so it has to be either the little border at the top of our custom
-                    // title bar or the drag bar. Apparently, it must be the drag bar or
-                    // the little border at the top which the user can use to move or
-                    // resize the window.
+                    /*
+                     * The cursor is inside the client area, therefore it is either on the thin
+                     * border above the title bar or on the draggable area, both of which move or
+                     * resize the window.
+                     */
                     if (isInTopBorder) {
-                        // Return HTCLIENT instead of HTBORDER here, because the mouse is
-                        // inside our homemade title bar now, return HTCLIENT to let our
-                        // title bar can still capture mouse events.
+                        /*
+                         * HTCLIENT instead of HTBORDER keeps the mouse input of the custom title
+                         * bar.
+                         */
                         *result = [&]() {
                             if (isFixedSize || isFixedHeight || dontOverrideCursor ||
                                 (isFixedWidth && (isInLeftBorder || isInRightBorder))) {
@@ -2235,13 +2294,13 @@ namespace QWK {
             }
 
             case WM_WINDOWPOSCHANGING: {
-                // ### FIXME: How does this problem happen and why is it solved?
-                // When toggling the "Show theme color in title bar and window border" setting in
-                // Windows Settings, or calling `DrawMenuBar()`, Windows sends a message of
-                // WM_WINDOWPOSCHANGING with flags 0x37. If we do not process this message,
-                // the client area as a whole will shift to the left, which looks very abnormal if
-                // we don't repaint it. This exception disappears if we add SWP_NOCOPYBITS flag.
-                // But I don't know what caused the problem, or why this would solve it.
+                /*
+                 * Toggling the setting "Show accent color on title bars and window borders" or
+                 * calling DrawMenuBar() makes Windows send WM_WINDOWPOSCHANGING with the flags
+                 * 0x37. Without intervention, the whole client area shifts to the left until the
+                 * next repaint. SWP_NOCOPYBITS prevents the shift. The cause of the shift and the
+                 * reason why the flag prevents it are unknown.
+                 */
                 static constexpr const auto kBadWindowPosFlag =
                     SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
                 const auto windowPos = reinterpret_cast<LPWINDOWPOS>(lParam);
@@ -2255,15 +2314,13 @@ namespace QWK {
                 if (!wParam || !isWindowNoState(hWnd) || isFullScreen(hWnd)) {
                     break;
                 }
-                // The following code is totally a workaround. We should remove it as soon as possible.
-                // For windows painted by D3D (such as QtQuick windows), when it is first shown, there
-                // will always be a strange white line on the top, and it will always disappear when we
-                // resize the window. It seems to be some kind of leftover of the original window frame.
-                // So here we manually resize the window and restore it immediately to workaround this
-                // issue. Due to we only enlarge the window for 1x1 and restore it immediately, the user
-                // won't see this change in reality, but the strange white line is indeed gone.
-                // Anyway, this is still a non-sense workaround, no one can guarantee it will always work
-                // and won't break anything.
+                /*
+                 * A window that D3D paints, such as a Qt Quick window, shows a white line at the
+                 * top when it is shown for the first time, presumably a remainder of the original
+                 * frame. The line disappears after a resize, therefore the window is enlarged by 1
+                 * pixel and restored immediately, which the user does not see. The workaround has
+                 * no documented basis and can stop working with a later version of Windows.
+                 */
                 RECT windowRect{};
                 ::GetWindowRect(hWnd, &windowRect);
                 static constexpr const auto swpFlags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE |
@@ -2283,19 +2340,20 @@ namespace QWK {
             switch (message) {
                 case WM_NCUAHDRAWCAPTION:
                 case WM_NCUAHDRAWFRAME: {
-                    // These undocumented messages are sent to draw themed window
-                    // borders. Block them to prevent drawing borders over the client
-                    // area.
+                    /*
+                     * The undocumented messages draw the themed window borders. Blocking them
+                     * prevents the borders from being drawn over the client area.
+                     */
                     *result = FALSE;
                     return true;
                 }
                 case WM_NCPAINT: {
-                    // 边框阴影处于非客户区的范围，因此如果直接阻止非客户区的绘制，会导致边框阴影丢失
-
+                    /*
+                     * The frame shadow lies in the non-client area. WM_NCPAINT is therefore
+                     * blocked only if DWM composition is disabled, because blocking it with
+                     * composition enabled removes the frame shadow.
+                     */
                     if (!isDwmCompositionEnabled()) {
-                        // Only block WM_NCPAINT when DWM composition is disabled. If
-                        // it's blocked when DWM composition is enabled, the frame
-                        // shadow won't be drawn.
                         *result = FALSE;
                         return true;
                     } else {
@@ -2304,11 +2362,15 @@ namespace QWK {
                 }
                 case WM_NCACTIVATE: {
                     if (isDwmCompositionEnabled()) {
-                        // DefWindowProc won't repaint the window border if lParam (normally a HRGN)
-                        // is -1. See the following link's "lParam" section:
-                        // https://docs.microsoft.com/en-us/windows/win32/winmsg/wm-ncactivate
-                        // Don't use "*result = 0" here, otherwise the window won't respond to the
-                        // window activation state change.
+                        /*
+                         * DefWindowProc() does not repaint the window border if lParam, normally an
+                         * HRGN, is -1, as the section about lParam documents:
+                         *
+                         * https://docs.microsoft.com/en-us/windows/win32/winmsg/wm-ncactivate
+                         *
+                         * Setting the result to 0 instead would make the window ignore the change
+                         * of its activation state.
+                         */
                         *result = ::DefWindowProcW(hWnd, WM_NCACTIVATE, wParam, -1);
                     } else {
                         *result = TRUE;
@@ -2317,13 +2379,17 @@ namespace QWK {
                 }
                 case WM_SETICON:
                 case WM_SETTEXT: {
-                    // Suppress native caption painting without hiding the window.
-                    // Toggling WS_VISIBLE and forcing frame changes interrupts
-                    // DirectComposition, causing transparent Quick windows to blink.
+                    /*
+                     * The native caption painting is suppressed without hiding the window, because
+                     * toggling WS_VISIBLE and forcing frame changes interrupts DirectComposition,
+                     * which makes transparent Qt Quick windows blink.
+                     */
                     const auto oldStyle = static_cast<DWORD>(::GetWindowLongPtrW(hWnd, GWL_STYLE));
-                    // The caption style is consulted by DefWindowProc when repainting
-                    // text and icons. Restore it without recalculating the frame so
-                    // client geometry, shadows and native hit testing stay intact.
+                    /*
+                     * DefWindowProc() reads the caption style when it repaints the text and the
+                     * icons. The style is restored without a recalculation of the frame, so that
+                     * the client geometry, the shadow and the native hit test remain unchanged.
+                     */
                     const DWORD newStyle = (oldStyle & ~WS_CAPTION);
                     ::SetWindowLongPtrW(hWnd, GWL_STYLE, static_cast<LONG_PTR>(newStyle));
                     const auto restoreStyle = qScopeGuard([hWnd, oldStyle]() {
@@ -2348,113 +2414,58 @@ namespace QWK {
         Q_UNUSED(message)
         Q_UNUSED(this)
 
-        // Windows是根据这个消息的返回值来设置窗口的客户区（窗口中真正显示的内容）
-        // 和非客户区（标题栏、窗口边框、菜单栏和状态栏等Windows系统自行提供的部分
-        // ，不过对于Qt来说，除了标题栏和窗口边框，非客户区基本也都是自绘的）的范
-        // 围的，lParam里存放的就是新客户区的几何区域，默认是整个窗口的大小，正常
-        // 的程序需要修改这个参数，告知系统窗口的客户区和非客户区的范围（一般来说可
-        // 以完全交给Windows，让其自行处理，使用默认的客户区和非客户区），因此如果
-        // 我们不修改lParam，就可以使客户区充满整个窗口，从而去掉标题栏和窗口边框
-        // （因为这些东西都被客户区给盖住了。但边框阴影也会因此而丢失，不过我们会使
-        // 用其他方式将其带回，请参考其他消息的处理，此处不过多提及）。但有个情况要
-        // 特别注意，那就是窗口最大化后，窗口的实际尺寸会比屏幕的尺寸大一点，从而使
-        // 用户看不到窗口的边界，这样用户就不能在窗口最大化后调整窗口的大小了（虽然
-        // 这个做法听起来特别奇怪，但Windows确实就是这样做的），因此如果我们要自行
-        // 处理窗口的非客户区，就要在窗口最大化后，将窗口边框的宽度和高度（一般是相
-        // 等的）从客户区裁剪掉，否则我们窗口所显示的内容就会超出屏幕边界，显示不全。
-        // 如果用户开启了任务栏自动隐藏，在窗口最大化后，还要考虑任务栏的位置。因为
-        // 如果窗口最大化后，其尺寸和屏幕尺寸相等（因为任务栏隐藏了，所以窗口最大化
-        // 后其实是充满了整个屏幕，变相的全屏了），Windows会认为窗口已经进入全屏的
-        // 状态，从而导致自动隐藏的任务栏无法弹出。要避免这个状况，就要使窗口的尺寸
-        // 小于屏幕尺寸。我下面的做法参考了火狐、Chromium和Windows Terminal
-        // 如果没有开启任务栏自动隐藏，是不存在这个问题的，所以要先进行判断。
-        // 一般情况下，*result设置为0（相当于DefWindowProc的返回值为0）就可以了，
-        // 根据MSDN的说法，返回0意为此消息已经被程序自行处理了，让Windows跳过此消
-        // 息，否则Windows会添加对此消息的默认处理，对于当前这个消息而言，就意味着
-        // 标题栏和窗口边框又会回来，这当然不是我们想要的结果。根据MSDN，当wParam
-        // 为FALSE时，只能返回0，但当其为TRUE时，可以返回0，也可以返回一个WVR_常
-        // 量。根据Chromium的注释，当存在非客户区时，如果返回WVR_REDRAW会导致子
-        // 窗口/子控件出现奇怪的bug（自绘控件错位），并且Lucas在Windows 10
-        // 上成功复现，说明这个bug至今都没有解决。我查阅了大量资料，发现唯一的解决
-        // 方案就是返回0。但如果不存在非客户区，且wParam为TRUE，最好返回
-        // WVR_REDRAW，否则窗口在调整大小可能会产生严重的闪烁现象。
-        // 虽然对大多数消息来说，返回0都代表让Windows忽略此消息，但实际上不同消息
-        // 能接受的返回值是不一样的，请注意自行查阅MSDN。
+        /*
+         * WM_NCCALCSIZE is sent when the size and the position of the client area of a window must
+         * be calculated, which lets an application control the client area when the size or the
+         * position of the window changes. If wParam is TRUE, lParam points to an NCCALCSIZE_PARAMS
+         * structure with the information for calculating the new client rectangle. If wParam is
+         * FALSE, lParam points to a RECT that holds the proposed window rectangle on entry and must
+         * hold the client area in screen coordinates on return.
+         *
+         * The non-client area is the part that the system provides, such as the title bar, the
+         * borders, the frame shadow, the menu bar and the scroll bars, while Qt paints most of the
+         * window itself. The non-client area cannot be removed, but it disappears if the client
+         * area covers it, which happens if lParam is left unchanged. Modifying lParam makes the
+         * non-client area and the borders visible again. The top margin behaves differently: DWM
+         * draws the whole title bar for every top margin unless the top margin is left unchanged
+         * and the whole top area, the title bar and the 1 pixel border, is removed. The source code
+         * of Windows Terminal confirms this. Keeping all four borders is therefore complicated.
+         */
 
-        // Sent when the size and position of a window's client area must be
-        // calculated. By processing this message, an application can
-        // control the content of the window's client area when the size or
-        // position of the window changes. If wParam is TRUE, lParam points
-        // to an NCCALCSIZE_PARAMS structure that contains information an
-        // application can use to calculate the new size and position of the
-        // client rectangle. If wParam is FALSE, lParam points to a RECT
-        // structure. On entry, the structure contains the proposed window
-        // rectangle for the window. On exit, the structure should contain
-        // the screen coordinates of the corresponding window client area.
-        // The client area is the window's content area, the non-client area
-        // is the area which is provided by the system, such as the title
-        // bar, the four window borders, the frame shadow, the menu bar, the
-        // status bar, the scroll bar, etc. But for Qt, it draws most of the
-        // window area (client + non-client) itself. We now know that the
-        // title bar and the window frame is in the non-client area, and we
-        // can set the scope of the client area in this message, so we can
-        // remove the title bar and the window frame by let the non-client
-        // area be covered by the client area (because we can't really get
-        // rid of the non-client area, it will always be there, all we can
-        // do is to hide it) , which means we should let the client area's
-        // size the same with the whole window's size. So there is no room
-        // for the non-client area and then the user won't be able to see it
-        // again. But how to achieve this? Very easy, just leave lParam (the
-        // re-calculated client area) untouched. But of course you can
-        // modify lParam, then the non-client area will be seen and the
-        // window borders and the window frame will show up. However, things
-        // are quite different when you try to modify the top margin of the
-        // client area. DWM will always draw the whole title bar no matter
-        // what margin value you set for the top, unless you don't modify it
-        // and remove the whole top area (the title bar + the one pixel
-        // height window border). This can be confirmed in Windows
-        // Terminal's source code, you can also try yourself to verify
-        // it. So things will become quite complicated if you want to
-        // preserve the four window borders.
-
-        // If `wParam` is `FALSE`, `lParam` points to a `RECT` that contains
-        // the proposed window rectangle for our window. During our
-        // processing of the `WM_NCCALCSIZE` message, we are expected to
-        // modify the `RECT` that `lParam` points to, so that its value upon
-        // our return is the new client area. We must return 0 if `wParam`
-        // is `FALSE`.
-        // If `wParam` is `TRUE`, `lParam` points to a `NCCALCSIZE_PARAMS`
-        // struct. This struct contains an array of 3 `RECT`s, the first of
-        // which has the exact same meaning as the `RECT` that is pointed to
-        // by `lParam` when `wParam` is `FALSE`. The remaining `RECT`s, in
-        // conjunction with our return value, can
-        // be used to specify portions of the source and destination window
-        // rectangles that are valid and should be preserved. We opt not to
-        // implement an elaborate client-area preservation technique, and
-        // simply return 0, which means "preserve the entire old client area
-        // and align it with the upper-left corner of our new client area".
+        /*
+         * If wParam is FALSE, lParam points to a RECT with the proposed window rectangle. The
+         * handler changes the RECT to the new client area, and the return value must be 0.
+         *
+         * If wParam is TRUE, lParam points to an NCCALCSIZE_PARAMS structure. Its first RECT has
+         * the meaning of the RECT of the FALSE case. The other two RECTs and the return value can
+         * mark the parts of the source and destination rectangles that are valid and preserved. The
+         * handler does not preserve parts of the client area selectively and returns 0, which
+         * preserves the whole former client area aligned with the upper left corner of the new
+         * client area.
+         */
 
         const auto clientRect = wParam ? &(reinterpret_cast<LPNCCALCSIZE_PARAMS>(lParam))->rgrc[0]
                                        : reinterpret_cast<LPRECT>(lParam);
-        // This is a workaround for the resize flicker when the window is painting by D3D or Vulkan.
-        // (OpenGL doesn't flicker at all so we skip it to avoid strange things from happening)
-        // According to my local experiments, it can greatly reduce the resize flicker if you disable
-        // QtQuick's V-Sync. I tested the same binary on 60Hz/120Hz/144Hz/240Hz monitors, and the
-        // conclusion is: for monitors whose refresh rate is greater than 60Hz, the flicker can be
-        // greatly reduced but cannot be totally gone, for monitors whose refresh rate is equal to
-        // or less than 60Hz, the flicker is totally gone.
-        // NOTE: The application's V-Sync MUST be DISABLED to let this trick work!
+        /*
+         * Workaround for the flicker during resizing of a window that D3D or Vulkan paints. OpenGL
+         * does not flicker and is excluded. In measurements on 60, 120, 144 and 240 Hz monitors
+         * with V-Sync of Qt Quick disabled, the flicker disappeared at 60 Hz and below and was
+         * greatly reduced above 60 Hz.
+         *
+         * The workaround is effective only if the application disables V-Sync.
+         */
         [[maybe_unused]] const auto &flickerReducer = qScopeGuard([this]() {
-            // The user might doesn't want this, allow disable it.
+            // QWK_DISABLE_FLICKER_WORKAROUND disables the workaround.
             static const bool disableThis = qEnvironmentVariableIntValue("QWK_DISABLE_FLICKER_WORKAROUND");
             if (disableThis) {
                 return;
             }
-            // When we receive this message, it means the window size has changed
-            // already, and it seems this message always come before any client
-            // area size notifications (eg. WM_WINDOWPOSCHANGED and WM_SIZE). Let
-            // D3D/VK paint immediately to let user see the latest result as soon
-            // as possible.
+            /*
+             * When the message arrives, the size of the window has already changed, and the message
+             * precedes the notifications of the client size, WM_WINDOWPOSCHANGED and WM_SIZE. D3D
+             * and Vulkan paint immediately, so that the user sees the new size as early as
+             * possible.
+             */
             const auto &isTargetSurface = [](const QSurface::SurfaceType st) {
                 return st != QSurface::RasterSurface && st != QSurface::OpenGLSurface &&
                        st != QSurface::RasterGLSurface && st != QSurface::OpenVGSurface;
@@ -2469,38 +2480,40 @@ namespace QWK {
         bool full = isFullScreen(hWnd);
 
         if (isSystemBorderEnabled()) {
-            // Store the original top margin before the default window procedure applies the
-            // default frame.
+            /*
+             * The original top margin is stored before the default window procedure applies the
+             * default frame.
+             */
             const LONG originalTop = clientRect->top;
-            // Apply the default frame because we don't want to remove the whole window
-            // frame, we still need the standard window frame (the resizable frame border
-            // and the frame shadow) for the left, bottom and right edges. If we return 0
-            // here directly, the whole window frame will be removed (which means there will
-            // be no resizable frame border and the frame shadow will also disappear), and
-            // that's also how most applications customize their title bars on Windows. It's
-            // totally OK but since we want to preserve as much original frame as possible,
-            // we can't use that solution.
+            /*
+             * The default frame is applied, because the left, bottom and right edges keep the
+             * standard frame, the resize border and the frame shadow. Returning 0 here would remove
+             * the whole frame including the resize border and the shadow, which is how most
+             * applications customize their title bars on Windows. That approach works, but it keeps
+             * less of the native frame.
+             */
             const LRESULT originalResult = ::DefWindowProcW(hWnd, WM_NCCALCSIZE, wParam, lParam);
             if (originalResult != 0) {
                 *result = originalResult;
                 return true;
             }
 
-            // Re-apply the original top from before the size of the default frame was
-            // applied, and the whole top frame (the title bar and the top border) is gone
-            // now. For the top frame, we only has 2 choices: (1) remove the top frame
-            // entirely, or (2) don't touch it at all. We can't preserve the top border by
-            // adjusting the top margin here. If we try to modify the top margin, the
-            // original title bar will always be painted by DWM regardless what margin we
-            // set, so here we can only remove the top frame entirely and use some special
-            // technique to bring the top border back.
+            /*
+             * The top from before the default frame is applied again, which removes the whole top
+             * frame, the title bar and the top border. The top frame can only be removed entirely
+             * or left unchanged. Modifying the top margin cannot keep the top border, because DWM
+             * then draws the original title bar for every margin. The top frame is therefore
+             * removed, and the top border is restored separately.
+             */
             clientRect->top = originalTop;
 
-            // On Windows 11, DWM draws a visible frame border at the top of every thick-frame
-            // window (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, typically 1 physical pixel). That
-            // border ends up painted on top of the client area, covering the top of the content.
-            // So we shift the clientRect accordingly. This only applies when the window is not
-            // maximized or full-screen.
+            /*
+             * On Windows 11, DWM draws a visible frame border at the top of every window with
+             * WS_THICKFRAME, typically 1 physical pixel as reported by
+             * DWMWA_VISIBLE_FRAME_BORDER_THICKNESS. The border covers the top of the client area,
+             * therefore the client rectangle is shifted by its thickness while the window is
+             * neither maximized nor full screen.
+             */
             if (isWin11OrGreater() && !max && !full) {
                 int size = getWindowFrameBorderThickness(hWnd);
 
@@ -2509,16 +2522,16 @@ namespace QWK {
             }
         }
 
-        // We don't need this correction when we're fullscreen. We will
-        // have the WS_POPUP size, so we don't have to worry about
-        // borders, and the default frame will be fine.
+        /*
+         * A full screen window has the size of WS_POPUP and no borders, and the default frame needs
+         * no correction.
+         */
         if (max && !full) {
-            // When a window is maximized, its size is actually a little bit more
-            // than the monitor's work area. The window is positioned and sized in
-            // such a way that the resize handles are outside the monitor and
-            // then the window is clipped to the monitor so that the resize handle
-            // do not appear because you don't need them (because you can't resize
-            // a window when it's maximized unless you restore it).
+            /*
+             * A maximized window is slightly larger than the work area of the monitor. Windows
+             * positions the resize handles outside the monitor and clips the window to the monitor,
+             * because a maximized window cannot be resized.
+             */
             const LONG frameSize = getResizeBorderThickness(hWnd);
             clientRect->top += frameSize;
             if (!isSystemBorderEnabled()) {
@@ -2527,27 +2540,28 @@ namespace QWK {
                 clientRect->right -= frameSize;
             }
         }
-        // Attempt to detect if there's an autohide taskbar, and if
-        // there is, reduce our size a bit on the side with the taskbar,
-        // so the user can still mouse-over the taskbar to reveal it.
-        // Make sure to use MONITOR_DEFAULTTONEAREST, so that this will
-        // still find the right monitor even when we're restoring from
-        // minimized.
+        /*
+         * If the monitor has an auto-hide taskbar, the window is reduced slightly on the edge of
+         * the taskbar, so that the mouse can still reveal the taskbar. MONITOR_DEFAULTTONEAREST
+         * finds the monitor also while the window is restored from the minimized state.
+         */
         if (max || full) {
             APPBARDATA abd{};
             abd.cbSize = sizeof(abd);
             const UINT taskbarState = ::SHAppBarMessage(ABM_GETSTATE, &abd);
-            // First, check if we have an auto-hide taskbar at all:
+            // Checks whether an auto-hide taskbar exists at all.
             if (taskbarState & ABS_AUTOHIDE) {
                 bool top = false, bottom = false, left = false, right = false;
-                // Due to ABM_GETAUTOHIDEBAREX was introduced in Windows 8.1,
-                // we have to use another way to judge this if we are running
-                // on Windows 7 or Windows 8.
+                /*
+                 * ABM_GETAUTOHIDEBAREX exists since Windows 8.1, therefore Windows 7 and Windows 8
+                 * use another check.
+                 */
                 if (isWin8Point1OrGreater()) {
                     const RECT monitorRect = getMonitorForWindow(hWnd).rcMonitor;
-                    // This helper can be used to determine if there's an
-                    // auto-hide taskbar on the given edge of the monitor
-                    // we're currently on.
+                    /*
+                     * Returns whether the monitor of the window has an auto-hide taskbar on the
+                     * given edge.
+                     */
                     const auto hasAutohideTaskbar = [monitorRect](const UINT edge) -> bool {
                         APPBARDATA abd2{};
                         abd2.cbSize = sizeof(abd2);
@@ -2578,18 +2592,13 @@ namespace QWK {
                     left = (edge == ABE_LEFT);
                     right = (edge == ABE_RIGHT);
                 }
-                // If there's a taskbar on any side of the monitor, reduce
-                // our size a little bit on that edge.
-                // Note to future code archeologists:
-                // This doesn't seem to work for fullscreen on the primary
-                // display. However, testing a bunch of other apps with
-                // fullscreen modes and an auto-hiding taskbar has
-                // shown that _none_ of them reveal the taskbar from
-                // fullscreen mode. This includes Edge, Firefox, Chrome,
-                // Sublime Text, PowerPoint - none seemed to support this.
-                // This does however work fine for maximized.
+                /*
+                 * The window is reduced slightly on every edge with a taskbar. The reduction does
+                 * not reveal the taskbar from a full screen window on the primary display, which
+                 * matches Edge, Firefox, Chrome, Sublime Text and PowerPoint, none of which reveals
+                 * the taskbar from full screen mode. The reduction works for maximized windows.
+                 */
                 if (top) {
-                    // Peculiarly, when we're fullscreen,
                     clientRect->top += kAutoHideTaskBarThickness;
                 } else if (bottom) {
                     clientRect->bottom -= kAutoHideTaskBarThickness;
@@ -2600,19 +2609,18 @@ namespace QWK {
                 }
             }
         }
-        // By returning WVR_REDRAW we can make the window resizing look
-        // less broken. But we must return 0 if wParam is FALSE, according to Microsoft
-        // Docs.
-        // **IMPORTANT NOTE**:
-        // If you are drawing something manually through D3D in your window, don't
-        // try to return WVR_REDRAW here, otherwise Windows exhibits bugs where
-        // client pixels and child windows are mispositioned by the width/height
-        // of the upper-left non-client area. It's confirmed that this issue exists
-        // from Windows 7 to Windows 10. Not tested on Windows 11 yet. Don't know
-        // whether it exists on Windows XP to Windows Vista or not.
+        /*
+         * WVR_REDRAW reduces the visual artifacts of resizing. The return value must be 0 if wParam
+         * is FALSE, as the documentation of Microsoft specifies. A window that D3D paints must not
+         * return WVR_REDRAW, because Windows then misplaces the client pixels and the child windows
+         * by the width and the height of the upper left non-client area. The defect is confirmed
+         * from Windows 7 to Windows 10 and is untested on Windows 11 and on earlier systems.
+         */
 
-        // https://github.com/chromium/chromium/blob/5d297da3cf2a642e9ace2b23fed097370bc70814/ui/views/win/hwnd_message_handler.cc#L2330
-        // Do not return WVR_REDRAW otherwise child HWNDs will be mispositioned.
+        /*
+         * https://github.com/chromium/chromium/blob/5d297da3cf2a642e9ace2b23fed097370bc70814/ui/views/win/hwnd_message_handler.cc#L2330
+         * Chromium does not return WVR_REDRAW, because child HWNDs are otherwise mispositioned.
+         */
         *result = FALSE;
         return true;
     }
@@ -2725,7 +2733,7 @@ namespace QWK {
                 mouseDoubleClicked = false;
             });
 
-            // The menu is triggered by a click on icon button
+            // A click on the icon button opens the menu.
             if (iconButtonClickTime > 0) {
                 POINT menuPos{0, static_cast<LONG>(getTitleBarHeight(hWnd))};
                 if (const auto tb = titleBar()) {
@@ -2741,7 +2749,7 @@ namespace QWK {
 #  define MOUSE_HOOK
 #endif
 
-                // Install mouse hook
+                // Installation of the mouse hook
                 if (!mouseHook) {
                     mouseHook = ::SetWindowsHookExW(
                         WH_MOUSE,
@@ -2778,14 +2786,14 @@ namespace QWK {
             bool res = showSystemMenu_sys(this, hWnd, nativeGlobalPos, broughtByKeyboard,
                                           isHostSizeFixed());
 
-            // cleanup owns the hook independently of this context's lifetime.
+            // The cleanup guard owns the hook independently of the lifetime of the context.
             *result = FALSE;
             if (!guard.isCurrent())
                 return true;
 
-            // Check the recorded click before the scope guard uninstalls the hook.
+            // The recorded click is checked before the scope guard uninstalls the hook.
             if (mouseHookedLocal) {
-                // Emulate the Windows icon button's behavior
+                // Emulation of the behavior of the native icon button
                 if (!res && mouseClickPos.has_value()) {
                     POINT nativeLocalPos = mouseClickPos.value();
                     ::ScreenToClient(hWnd, &nativeLocalPos);
@@ -2806,10 +2814,11 @@ namespace QWK {
                 }
             }
 
-            // QPA's internal code will handle system menu events separately, and its
-            // behavior is not what we would want to see because it doesn't know our
-            // window doesn't have any window frame now, so return early here to avoid
-            // entering Qt's own handling logic.
+            /*
+             * The platform plugin of Qt handles the system menu separately and assumes the native
+             * frame, which the window no longer has. The handler returns early, so that the
+             * handling of Qt does not run.
+             */
             *result = FALSE;
             return true;
         }

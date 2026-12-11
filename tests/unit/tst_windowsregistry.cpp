@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtCore/QUuid>
 #include <QtTest/QTest>
@@ -36,7 +38,7 @@ private Q_SLOTS:
         if (key) {
             const auto status = ::RegCloseKey(key);
             key = nullptr;
-            // Remove the leaf even if closing the test's own handle failed.
+            // The leaf is removed even if the test fails to close its own handle.
             const auto removed = ::RegDeleteKeyW(HKEY_CURRENT_USER, keyName());
             QCOMPARE(status, LSTATUS(ERROR_SUCCESS));
             QCOMPARE(removed, LSTATUS(ERROR_SUCCESS));

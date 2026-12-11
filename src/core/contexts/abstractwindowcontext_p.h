@@ -1,18 +1,16 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef ABSTRACTWINDOWCONTEXT_P_H
 #define ABSTRACTWINDOWCONTEXT_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <array>
 #include <list>
@@ -83,12 +81,16 @@ namespace QWK {
         virtual void updateSystemButtonArea();
 #endif
 #ifdef Q_OS_WINDOWS
-        // Workarounds for the missing top border on Windows 10.
-        // Returns the border color, queried on the GUI thread, or an invalid color if absent.
+        /*
+         * Workarounds for the missing top border on Windows 10.
+         * Returns the border color, queried on the GUI thread, or an invalid color if absent.
+         */
         virtual QColor windows10BorderColor() const;
         virtual void drawWindows10BorderNative();
-        // Applies temporary DWM margins for the activation state without changing the cached
-        // extra-margins attribute.
+        /*
+         * Applies temporary DWM margins for the activation state without changing the cached
+         * extra-margins attribute.
+         */
         virtual void setWindows10BorderActive(bool active);
 #endif
         void notifyWinIdChange();
@@ -125,7 +127,10 @@ namespace QWK {
         std::list<WindowAttribute> m_windowAttributesOrder;
         QHash<QString, decltype(m_windowAttributesOrder)::iterator> m_windowAttributes;
 
-        // Frames live on the caller's stack, including when a callback deletes us.
+        /*
+         * The frames reside on the stack of the caller and remain valid if a callback deletes the
+         * context.
+         */
         struct AttributeChange {
             AttributeChange(AbstractWindowContext *context, const QString &key);
             ~AttributeChange();

@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "widgetwindowagent.h"
 #include "widgetwindowagent_p.h"
@@ -41,13 +43,11 @@ namespace QWK {
             return false;
         }
 
-        // Qt will create invisible native window container for native QWidget
-        // without this attribute, and this behavior will break QWK functionality.
-        // So far enabling this attribute is a must for QWK users.
+        /*
+         * Without this attribute, Qt creates invisible native container windows for a native child
+         * widget, which break the event handling of the agent.
+         */
         w->setAttribute(Qt::WA_DontCreateNativeAncestors);
-        // Make sure the native window handle is actually created before we apply
-        // various hooks.
-        // w->setAttribute(Qt::WA_NativeWindow); // ### FIXME: Check
 
         d->setup(w, new WidgetItemDelegate());
 

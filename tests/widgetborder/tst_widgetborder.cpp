@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <QtCore/QFile>
@@ -140,7 +142,7 @@ private Q_SLOTS:
         auto window = widget->windowHandle();
         QVERIFY(window);
         if (expose) {
-            widget->show(); // Offscreen component only; no native desktop or GDI rendering.
+            widget->show(); // Offscreen component without native desktop or GDI rendering.
             QCoreApplication::processEvents();
             QVERIFY(window->isExposed());
         }
@@ -148,7 +150,8 @@ private Q_SLOTS:
         Filter remaining;
         remaining.type = expose ? QEvent::Expose : QEvent::UpdateRequest;
         QObject *receiver = expose ? static_cast<QObject *>(window) : widget.data();
-        receiver->installEventFilter(&remaining); // Runs after the production border/context.
+        // Runs after the production border and the context.
+        receiver->installEventFilter(&remaining);
         agent = new QWK::WidgetWindowAgent(action == "delete-window-keep-agent" ? nullptr : widget.data());
         QVERIFY(agent->setup(widget));
         QVERIFY(context);

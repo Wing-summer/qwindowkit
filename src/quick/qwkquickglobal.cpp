@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "qwkquickglobal.h"
 
@@ -24,7 +26,10 @@ namespace QWK {
         once = true;
 
 #ifdef QWK_QUICK_HAS_QML_MODULE
-        // Explicitly reference the generated registration for static library consumers too.
+        /*
+         * The generated registration is referenced explicitly, which static library consumers
+         * require.
+         */
         qml_register_types_QWindowKit();
 #else
         static constexpr const char kModuleUri[] = "QWindowKit";

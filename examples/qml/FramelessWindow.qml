@@ -23,11 +23,18 @@ Window {
             console.error("Failed to set up the window agent.")
             return
         }
-        // Keep registration here: Component.onCompleted ordering between objects is undefined.
+        /*
+         * The registration takes place here, because the order of the Component.onCompleted
+         * handlers of different objects is undefined.
+         */
         windowAgent.setTitleBar(titleBar)
-        // if (window.isMacOS) {
-        //     windowAgent.setSystemButtonArea(systemButtonArea)
-        // }
+        /*
+         * On macOS, the following call places the native system buttons in systemButtonArea:
+         *
+         * if (window.isMacOS) {
+         *     windowAgent.setSystemButtonArea(systemButtonArea)
+         * }
+         */
         if (!window.isMacOS) {
             windowAgent.setSystemButton(WindowAgent.WindowIcon, iconButton)
             windowAgent.setSystemButton(WindowAgent.Minimize, minButton)

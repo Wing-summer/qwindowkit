@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef WINDOWAGENTBASEPRIVATE_H
 #define WINDOWAGENTBASEPRIVATE_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QWKCore/windowagentbase.h>
 #include <QWKCore/private/abstractwindowcontext_p.h>
@@ -42,17 +40,24 @@ namespace QWK {
         // Returns the system buttons set on the context, in the order of their roles.
         SystemButtonList systemButtons() const;
 
-        // Sets \a item as the title bar of the context and connects its destroyed signal.
-        // Returns \c false if the context rejects the change. No notification is emitted then.
+        /*
+         * Sets item as the title bar of the context and connects its destroyed signal. Returns
+         * false if the context rejects the change, and true otherwise. No notification is emitted
+         * if the change is rejected.
+         */
         bool replaceTitleBar(QObject *item);
 
-        // Called after the title bar is replaced with \a item. \a clearedButtons lists the system
-        // buttons that were unset by the replacement. Implementations emit the public signals.
+        /*
+         * Called after the title bar is replaced with item. clearedButtons lists the system buttons
+         * that the replacement unset. Implementations emit the public signals.
+         */
         virtual void notifyTitleBarReplaced(QObject *item,
                                             const SystemButtonList &clearedButtons) = 0;
 
-        // Called after the title bar is destroyed. \a clearedButtons lists the system buttons that
-        // were unset by the destruction. Implementations emit the public signals.
+        /*
+         * Called after the title bar is destroyed. clearedButtons lists the system buttons that the
+         * destruction unset. Implementations emit the public signals.
+         */
         virtual void notifyTitleBarDestroyed(const SystemButtonList &clearedButtons) = 0;
 
     public:

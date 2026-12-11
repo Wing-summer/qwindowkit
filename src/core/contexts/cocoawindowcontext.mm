@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "cocoawindowcontext_p.h"
 
@@ -21,8 +23,10 @@
 #include "systemwindow_p.h"
 #include "screenrectcallback_p.h"
 
-// https://forgetsou.github.io/2020/11/06/macos%E5%BC%80%E5%8F%91-%E5%85%B3%E9%97%AD-%E6%9C%80%E5%B0%8F%E5%8C%96-%E5%85%A8%E5%B1%8F%E5%B1%85%E4%B8%AD%E5%A4%84%E7%90%86(%E4%BB%BFMac%20QQ)/
-// https://nyrra33.com/2019/03/26/changing-titlebars-height/
+/*
+ * https://forgetsou.github.io/2020/11/06/macos%E5%BC%80%E5%8F%91-%E5%85%B3%E9%97%AD-%E6%9C%80%E5%B0%8F%E5%8C%96-%E5%85%A8%E5%B1%8F%E5%B1%85%E4%B8%AD%E5%A4%84%E7%90%86(%E4%BB%BFMac%20QQ)/
+ * https://nyrra33.com/2019/03/26/changing-titlebars-height/
+ */
 
 namespace QWK {
 
@@ -46,9 +50,7 @@ public:
     virtual void windowEvent(NSEventType eventType) = 0;
 };
 
-//
 // Objective C++ Begin
-//
 
 @interface QWK_NSWindowObserver : NSObject {
 }
@@ -139,7 +141,10 @@ public:
 - (instancetype)initWithProxy:(QWK::NSWindowProxy*)proxy;
 @end
 
-// Observe AppKit changes to the traffic-light buttons' visibility and position.
+/*
+ * Observer of the changes that AppKit makes to the visibility and the position of the system
+ * buttons.
+ */
 @interface QWK_NSButtonObserver : NSObject
 - (instancetype)initWithProxy:(QWK::NSWindowProxy *)proxy;
 
@@ -148,12 +153,28 @@ public:
 - (void)setObservesFrames:(BOOL)enabled;
 @end
 
-//
 // Objective C++ End
-//
 
 namespace QWK {
 
+    /*
+     * Native state of one managed window, keyed by its content view in g_proxyList.
+     *
+     * The proxy hides the system title bar while keeping the native close, minimize and zoom
+     * buttons. The window keeps NSWindowStyleMaskFullSizeContentView and a transparent title bar,
+     * so that the content view of Qt covers the area of the title bar, and the buttons are drawn
+     * above the content. The proxy positions the buttons in the area that the system button
+     * area callback reports, hides them on request, and manages the visual effect views of the
+     * blur and Liquid Glass attributes.
+     *
+     * A later call of setStyleMask: or setTitlebarAppearsTransparent: by Qt or by AppKit would
+     * remove these settings. While at least one proxy exists, replaceImplementations() therefore
+     * replaces setStyleMask: and
+     * setTitlebarAppearsTransparent: of NSWindow, and mouseDownCanMoveWindow of the view class of
+     * Qt. The replacements apply the required values to the managed windows and forward every
+     * other call to the original implementations, and restoreImplementations() restores the
+     * original implementations when the last proxy is released.
+     */
     struct NSWindowProxy : public QWK_NSWindowDelegate {
         enum class BlurMode {
             Dark,
@@ -202,9 +223,11 @@ namespace QWK {
                     if (!screenRectCallback || !systemButtonVisible)
                         return;
 
-                    // The system buttons will stuck at their default positions when the
-                    // exit-fullscreen animation is running, we need to hide them until the
-                    // animation finishes
+                    /*
+                     * AppKit keeps the system buttons at their default positions during the
+                     * exit-fullscreen animation, therefore they are hidden until the animation
+                     * finishes.
+                     */
                     setButtonsVisible(false);
                     break;
                 }
@@ -240,7 +263,7 @@ namespace QWK {
             }
         }
 
-        // System buttons visibility
+        // System button visibility
         void setSystemButtonVisible(bool visible) {
             const auto alive = lifetimeToken;
             systemButtonVisible = visible;
@@ -253,7 +276,7 @@ namespace QWK {
             updateSystemButtonRect();
         }
 
-        // System buttons area
+        // System button area
         void setScreenRectCallback(const ScreenRectCallback &callback) {
             const auto alive = lifetimeToken;
             screenRectCallback.set(callback);
@@ -272,8 +295,11 @@ namespace QWK {
                 return;
             }
 
-            // AppKit moves the buttons one at a time during title-bar layout. Restore the
-            // custom area after that layout returns, coalescing notifications from all buttons.
+            /*
+             * AppKit moves the buttons one at a time during the layout of the title bar. The custom
+             * area is restored after the layout returns, and the notifications of all buttons are
+             * coalesced into one update.
+             */
             systemButtonRectUpdatePending = true;
             const auto token = lifetimeToken;
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -292,7 +318,7 @@ namespace QWK {
                 return alive->load(std::memory_order_acquire) && callback.isCurrent() &&
                        systemButtonVisible;
             };
-            // Let AppKit position the buttons while the window is in native fullscreen.
+            // AppKit positions the buttons while the window is in native full screen mode.
             if (!callback || !isCurrent() || updatingSystemButtonRect ||
                 ([nsview window].styleMask & NSWindowStyleMaskFullScreen)) {
                 return;
@@ -302,12 +328,12 @@ namespace QWK {
             NSButton *midButton = buttons[1];
             NSButton *rightButton = buttons[2];
 
-            // standardWindowButton: returns nil for buttons the window does not have, and there
-            // is no NSWindow at all before the window is realized. Messaging nil yields a zeroed
-            // NSRect instead of crashing, so without these guards the whole layout would
-            // silently collapse onto a zero-height title bar. Anchor the geometry on a button
-            // that actually exists, preferring the middle one so that the common case where all
-            // three are present behaves exactly as before.
+            /*
+             * standardWindowButton: returns nil for a button that the window does not have, and no
+             * NSWindow exists before the window is realized. A message to nil returns a zeroed
+             * NSRect, which would collapse the layout onto a title bar of zero height. The geometry
+             * is therefore anchored on an existing button, preferably the middle one.
+             */
             NSButton *refButton = midButton;
             if (!refButton) {
                 refButton = leftButton;
@@ -325,8 +351,10 @@ namespace QWK {
             }
             int titlebarHeight = titlebar.frame.size.height;
 
-            // The gap between two adjacent buttons, which can only be measured when at least
-            // two of them are present. With fewer there is nothing to spread out anyway.
+            /*
+             * The gap between two adjacent buttons can only be measured if at least two buttons
+             * exist. With fewer buttons, no gap is required.
+             */
             CGFloat spacing = 0;
             if (leftButton && midButton) {
                 spacing = midButton.frame.origin.x - leftButton.frame.origin.x;
@@ -341,17 +369,18 @@ namespace QWK {
 
             auto viewSize = nsview.frame.size;
             const QRect area = callback(QSize(viewSize.width, titlebarHeight));
-            // A Quick area can be detached, destroyed or moved to another window.
-            // Keep the existing native layout until the callback has a usable host area.
+            /*
+             * A Qt Quick area can be detached, destroyed or moved to another window. The native
+             * layout remains unchanged until the callback reports a usable area.
+             */
             if (area.isEmpty() || !isCurrent())
                 return;
             QPoint center = area.center();
 
-            // The origin of the NSWindow coordinate system is in the lower left corner, we
-            // do the necessary transformations
+            // The origin of the NSWindow coordinate system is the lower left corner.
             center.ry() = titlebarHeight - center.y();
 
-            // Mid button
+            // Middle button
             NSPoint centerOrigin = {
                 center.x() - width / 2,
                 center.y() - height / 2,
@@ -363,8 +392,10 @@ namespace QWK {
                 }
             };
 
-            // Our own frame notifications must not schedule another positioning pass. A callback
-            // during a move can stop the pass early, and the flag must not remain set.
+            /*
+             * The frame notifications caused by this pass must not schedule another pass. A
+             * callback during a move can end the pass early, and the flag must not remain set.
+             */
             updatingSystemButtonRect = true;
             const auto resetUpdating = qScopeGuard([this, alive] {
                 if (alive->load(std::memory_order_acquire))
@@ -719,8 +750,11 @@ namespace QWK {
             nswindow.movableByWindowBackground = NO;
             if (!isAlive())
                 return;
-            // Keep Fill/Center enabled; Qt's event filter owns title-bar dragging.
-            // See https://developer.apple.com/documentation/appkit/nswindow/ismovable?language=objc
+            /*
+             * A movable window keeps the Fill and Center actions of the window menu enabled. The
+             * event filter of the context handles the dragging of the title bar.
+             * https://developer.apple.com/documentation/appkit/nswindow/ismovable?language=objc
+             */
             nswindow.movable = YES;
             if (!isAlive())
                 return;
@@ -764,7 +798,7 @@ namespace QWK {
             class_replaceMethod(viewClass, @selector(mouseDownCanMoveWindow), reinterpret_cast<IMP>(mouseDownCanMoveWindow),
                                 method_getTypeEncoding(method));
 
-            // Alloc
+            // Allocation
             windowObserver = [[QWK_NSWindowObserver alloc] init];
         }
 
@@ -786,7 +820,7 @@ namespace QWK {
             oldMouseDownCanMoveWindow = nil;
             viewClass = Nil;
 
-            // Delete
+            // Deletion
             [windowObserver release];
             windowObserver = nil;
         }
@@ -795,6 +829,10 @@ namespace QWK {
         static inline Class viewClass = Nil;
 
     protected:
+        /*
+         * A managed view never moves the window on a mouse press, because the event filter of the
+         * context determines which part of the content is the draggable title bar.
+         */
         static BOOL mouseDownCanMoveWindow(id obj, SEL sel) {
             if (g_proxyList->contains(reinterpret_cast<WId>(obj))) {
                 return NO;
@@ -879,10 +917,10 @@ namespace QWK {
 
     static inline void releaseWindowProxy(const WId windowId) {
         if (auto proxy = g_proxyList->take(windowId)) {
-            // TODO: Determine if the window is valid
-
-            // The window has been destroyed
-            // proxy->setSystemTitleBarVisible(true);
+            /*
+             * The system title bar is not restored, because the NSWindow can already be destroyed
+             * at this point, and the proxy cannot determine whether it still exists.
+             */
             delete proxy;
         } else {
             return;
@@ -941,9 +979,11 @@ namespace QWK {
                 switch (me->button()) {
                     case Qt::LeftButton: {
                         if (inTitleBar) {
-                            // If we call startSystemMove() now but release the mouse without actual
-                            // movement, there will be no MouseReleaseEvent, so we defer it when the
-                            // mouse is actually moving for the first time
+                            /*
+                             * startSystemMove() at the press suppresses the MouseButtonRelease of
+                             * a click without movement. The move therefore starts at the first
+                             * mouse movement.
+                             */
                             m_windowStatus = PreparingMove;
                             event->accept();
                             return true;
@@ -1005,7 +1045,7 @@ namespace QWK {
                 if (me->button() == Qt::LeftButton && inTitleBar && !m_context->isHostSizeFixed()) {
                     Qt::WindowFlags windowFlags = delegate->getWindowFlags(host);
                     Qt::WindowStates windowState = delegate->getWindowState(host);
-                    // Match the documented maximize opt-out and the Qt fallback policy.
+                    // The conditions match the documented behavior and the Qt fallback context.
                     if ((windowFlags & Qt::WindowMaximizeButtonHint) &&
                         !(windowState & Qt::WindowFullScreen)) {
                         if (windowState & Qt::WindowMaximized) {
@@ -1039,13 +1079,14 @@ namespace QWK {
     }
 
     void CocoaWindowContext::updateSystemButtonArea() {
-        // This function runs whenever the callback is set or the system button area item
-        // moves or resizes, and both happen freely before the window has a native
-        // handle. Calling ensureWindowProxy() with a null WId would swizzle against a
-        // nil view class and park a bogus proxy in g_proxyList, which then never gets
-        // empty again and prevents the real window from ever being set up. The callback
-        // is kept in m_systemButtonAreaCallback and applied by winIdChanged() as soon as
-        // the window exists, so there is nothing to do here yet.
+        /*
+         * The function runs whenever the callback is set or the system button area moves or
+         * resizes, which can happen before the window has a native handle. ensureWindowProxy() with
+         * a null WId would replace the methods of a nil view class and store an invalid proxy in
+         * g_proxyList, which then never becomes empty and prevents the setup of the real window.
+         * The callback is stored in m_systemButtonAreaCallback, and winIdChanged() applies it when
+         * the window exists.
+         */
         if (!m_windowId)
             return;
         ensureWindowProxy(m_windowId)->setScreenRectCallback(m_systemButtonAreaCallback);
@@ -1063,7 +1104,7 @@ namespace QWK {
     void CocoaWindowContext::winIdChanged(WId winId, WId oldWinId) {
         const QPointer<CocoaWindowContext> guard(this);
         const auto revision = m_windowRevision;
-        // If the original window id is valid, remove all resources related
+        // Release of the resources of the previous window if its window id is valid
         if (oldWinId) {
             releaseWindowProxy(oldWinId);
         }
@@ -1072,7 +1113,7 @@ namespace QWK {
             return;
         }
 
-        // Allocate new resources
+        // Allocation of the resources of the new window
         const auto proxy = ensureWindowProxy(winId);
         if (proxy) {
             const auto alive = proxy->lifetimeGuard();
@@ -1217,9 +1258,11 @@ namespace QWK {
     return self;
 }
 
-// Using QEvent::Show to call setSystemTitleBarVisible/updateSystemButtonRect could also work,
-// but observing the window property change via KVO provides more immediate notification when
-// the NSWindow becomes available, making this approach more natural and reliable.
+/*
+ * QEvent::Show could also trigger setSystemTitleBarVisible() and updateSystemButtonRect().
+ * Key-value observation of the window property is used instead, because it reports the NSWindow as
+ * soon as the NSWindow becomes available.
+ */
 - (void)observeValueForKeyPath:(NSString*)keyPath
                       ofObject:(id)object
                         change:(NSDictionary*)change

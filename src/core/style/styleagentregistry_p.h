@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef STYLEAGENTREGISTRY_P_H
 #define STYLEAGENTREGISTRY_P_H
@@ -13,6 +15,17 @@
 
 namespace QWK::Private {
 
+    /*
+     * Set of the live style agents of one platform, notified together when the system reports a
+     * change of the theme or the accent color.
+     *
+     * A notification is a batch with a revision number. The batch reads the appearance once and
+     * delivers it to a copy of the agent set. A signal receiver can destroy agents, create
+     * agents, or process a nested system notification, which starts a newer batch. The batch
+     * skips an agent whose owner is destroyed or that is no longer registered, and it stops as
+     * soon as a newer batch has started, so that no agent receives an older appearance after a
+     * newer one.
+     */
     class StyleAgentRegistry {
     public:
         void insert(StyleAgentPrivate *agent) { m_agents.insert(agent); }
@@ -34,8 +47,10 @@ namespace QWK::Private {
             for (auto *agent : std::as_const(m_agents))
                 agents.append(Entry{agent, QPointer<StyleAgent>(agent->q_ptr)});
 
-            // Callbacks can unregister, destroy or create agents and deliver a newer
-            // OS notification. Stop the old batch as soon as that happens.
+            /*
+             * Callbacks can unregister, destroy or create agents and deliver a newer system
+             * notification. The older batch stops as soon as a callback does so.
+             */
             for (const auto &entry : std::as_const(agents)) {
                 if (revision != m_revision)
                     return;

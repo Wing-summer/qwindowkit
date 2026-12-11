@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 
@@ -55,7 +57,10 @@ namespace {
         }
         bool accepted = false;
         bool mouse(QEvent::Type type, const QPoint &scene, Qt::MouseButton button) {
-            // Distinct local/scene/global positions catch accidental use of the wrong space.
+            /*
+             * Distinct local, scene and global positions detect the use of the wrong coordinate
+             * space.
+             */
             const QPoint global = scene + QPoint(700, 500);
             QMouseEvent event(type, QPointF(250, 150), QPointF(scene), QPointF(global),
                               button, type == QEvent::MouseButtonRelease ? Qt::NoButton : button,
@@ -193,7 +198,7 @@ private Q_SLOTS:
         if (mode == 4)
             f.window.setFlags(f.window.flags() | Qt::MSWindowsFixedSizeDialogHint);
         f.window.setVisibility(QWindow::Visibility(visibility)); // Offscreen QPA only.
-        // Keep the hit-test geometry identical across visibility states.
+        // The hit-test geometry is identical in every visibility state.
         f.window.resize(300, 200);
         QCOMPARE(int(f.window.visibility()), visibility);
         QVERIFY(!f.mouse(QEvent::MouseMove, point, Qt::NoButton));
@@ -253,7 +258,10 @@ private Q_SLOTS:
         QCOMPARE(f.delegate->cursor, mode == 0   ? Qt::SizeVerCursor
                                      : mode == 1 ? Qt::SizeHorCursor
                                                  : Qt::CrossCursor);
-        // Changing constraints/state releases ownership before the next mouse event.
+        /*
+         * A change of the constraints or the state releases the cursor ownership before the next
+         * mouse event.
+         */
         QCOMPARE(f.delegate->restores, 1);
 #endif
         f.mouse(QEvent::MouseButtonRelease, {150, 100}, Qt::LeftButton);
@@ -351,7 +359,10 @@ private Q_SLOTS:
         Fixture f;
         QVERIFY(f.mouse(QEvent::MouseButtonPress, QPoint(50, 20), Qt::LeftButton));
         QVERIFY(f.accepted);
-        // No move event: releasing outside still finishes the title press, without dragging.
+        /*
+         * Without a move event, a release outside the title bar finishes the title press without
+         * dragging.
+         */
         QVERIFY(f.mouse(QEvent::MouseButtonRelease, QPoint(50, 100), Qt::LeftButton));
         QVERIFY(f.accepted);
         QVERIFY(!f.mouse(QEvent::MouseButtonRelease, QPoint(50, 100), Qt::LeftButton));
@@ -366,7 +377,10 @@ private Q_SLOTS:
         QVERIFY(!f.accepted);
         QVERIFY(!f.mouse(QEvent::MouseButtonRelease, QPoint(50, 20), Qt::LeftButton));
         QVERIFY(!f.accepted);
-        // The previous release reset WaitingRelease to Idle; title releases are now consumed.
+        /*
+         * The previous release has reset WaitingRelease to Idle, and the filter consumes the next
+         * title release.
+         */
         QVERIFY(f.mouse(QEvent::MouseButtonRelease, QPoint(50, 20), Qt::LeftButton));
         QVERIFY(f.accepted);
         QVERIFY(f.delegate->operations.isEmpty());
@@ -407,8 +421,10 @@ private Q_SLOTS:
         QVERIFY(!f.window.isVisible());
     }
 
-    // A receiver of the state change may destroy the agent, and with it the context,
-    // synchronously. Delivery stops without accessing the destroyed context.
+    /*
+     * A receiver of the state change may destroy the agent, and with it the context,
+     * synchronously. Delivery stops without accessing the destroyed context.
+     */
     void contextDestroyedByStateChange() {
         struct StateDelegate : QwkTest::Delegate {
             using QwkTest::Delegate::Delegate;
@@ -465,7 +481,7 @@ private Q_SLOTS:
         Fixture f;
         QVERIFY(f.mouse(QEvent::MouseButtonPress, QPoint(50, 20), Qt::RightButton));
         QCOMPARE(f.context.menus.size(), 1);
-        // The menu leaves the filter idle: motion does not move the window.
+        // The menu leaves the filter idle, and a motion does not move the window.
         QVERIFY(!f.mouse(QEvent::MouseMove, QPoint(60, 25), Qt::NoButton));
         QVERIFY(f.mouse(QEvent::MouseButtonRelease, QPoint(60, 25), Qt::RightButton));
         QCOMPARE(f.context.menus.size(), 1);
@@ -519,8 +535,10 @@ private Q_SLOTS:
             QVERIFY(f.mouse(QEvent::MouseMove, point + QPoint(30, 0), Qt::NoButton));
             QVERIFY(f.mouse(QEvent::MouseButtonRelease, point + QPoint(30, 0), Qt::LeftButton));
         }
-        // A press shows the edge cursor before resizing. The release outside the border restores
-        // the initial cursor. No cursor update occurs while the resize is in progress.
+        /*
+         * A press shows the edge cursor before resizing. The release outside the border restores
+         * the initial cursor. No cursor update occurs while the resize is in progress.
+         */
         QCOMPARE(f.delegate->operations,
                  QStringList({cursor(Qt::SizeHorCursor), "restore-cursor",
                               cursor(Qt::SizeHorCursor), "restore-cursor"}));

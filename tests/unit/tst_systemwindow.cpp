@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtCore/QPointer>
 #include <QtGui/QCursor>
@@ -9,8 +11,10 @@
 #include <QWKCore/private/systemwindow_p.h>
 
 namespace {
-    // Installed before a manipulator. Qt calls the most recently installed filter first,
-    // therefore this filter observes exactly the events that the manipulator passes on.
+    /*
+     * Installed before a manipulator. Qt calls the most recently installed filter first,
+     * therefore this filter observes exactly the events that the manipulator passes on.
+     */
     class PassedEvents : public QObject {
     public:
         explicit PassedEvents(QWindow *window) {
@@ -27,8 +31,10 @@ namespace {
         }
     };
 
-    // The manipulators read QCursor::pos() at construction. Expected geometry is derived from
-    // the cursor position read immediately before construction, not from a fixed screen point.
+    /*
+     * The manipulators read QCursor::pos() at construction. Expected geometry is derived from
+     * the cursor position read immediately before construction, not from a fixed screen point.
+     */
     void sendMouse(QWindow *window, QEvent::Type type, const QPoint &global) {
         const Qt::MouseButtons buttons =
             type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton;
@@ -38,9 +44,11 @@ namespace {
         QCoreApplication::sendEvent(window, &event);
     }
 
-    // Returns the window y coordinate after a release. The release keeps the grab point, the
-    // cursor offset within the window at the start of the drag, at least 16 pixels inside the
-    // available area of the screen. The tests keep the grab point horizontally inside that area.
+    /*
+     * Returns the window y coordinate after a release. The release keeps the grab point, the
+     * cursor offset within the window at the start of the drag, at least 16 pixels inside the
+     * available area of the screen. The tests keep the grab point horizontally inside that area.
+     */
     int reachableY(const QWindow &window, int y, const QPoint &cursor, const QPoint &origin) {
         const int grabY = qBound(0, cursor.y() - origin.y(), window.height() - 1);
         return qMax(y, window.screen()->availableGeometry().top() + 16 - grabY);
@@ -160,8 +168,10 @@ private Q_SLOTS:
         QVERIFY(!manipulator);
     }
 
-    // Hidden windows have no platform window, therefore both system requests fail and the
-    // platform-specific fallback policy of systemwindow_p.h becomes observable.
+    /*
+     * Hidden windows have no platform window, therefore both system requests fail and the
+     * platform-specific fallback policy of systemwindow_p.h becomes observable.
+     */
     void failedSystemRequestsUsePlatformFallback() {
         QWindow window;
         window.setGeometry(100, 200, 300, 150);

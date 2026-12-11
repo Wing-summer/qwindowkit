@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "widgetitemdelegate_p.h"
 
@@ -57,10 +59,12 @@ namespace QWK {
     }
 
     bool WidgetItemDelegate::containsScenePoint(const QObject *obj, const QPoint &pos) const {
-        // Qt clips a widget to its ancestors and to the masks of all of them, and delivers a
-        // point to a widget only inside this area. Qt::WA_TransparentForMouseEvents disables
-        // the delivery of mouse events to a widget and its descendants. The same rules apply
-        // to hit tests.
+        /*
+         * Qt clips a widget to its ancestors and to the masks of all of them, and delivers a
+         * point to a widget only inside this area. Qt::WA_TransparentForMouseEvents disables
+         * the delivery of mouse events to a widget and its descendants. The same rules apply
+         * to hit tests.
+         */
         auto widget = static_cast<const QWidget *>(obj);
         const QWidget *window = widget->window();
         for (auto w = widget;; w = w->parentWidget()) {
@@ -121,7 +125,10 @@ namespace QWK {
             return;
         const auto cursor = *m_savedCursor;
         const bool explicitCursor = m_hadExplicitCursor;
-        // Clear before QWidget sends CursorChange, which can reenter or delete the agent.
+        /*
+         * The state is cleared before QWidget sends CursorChange, which can reenter or delete the
+         * agent.
+         */
         m_savedCursor.reset();
         auto widget = static_cast<QWidget *>(host);
         if (explicitCursor)

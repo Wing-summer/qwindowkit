@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef QUICKSYSTEMBUTTONAREA_P_H
 #define QUICKSYSTEMBUTTONAREA_P_H
@@ -11,8 +13,11 @@
 
 namespace QWK {
 
-    // Observe the visual parent chain, which can differ from QObject ownership.
-    // This is platform independent so the macOS geometry contract is testable.
+    /*
+     * Observes the chain of visual parents, which can differ from the QObject ownership. The class
+     * is platform independent, so that the geometry contract of macOS can be tested on every
+     * platform.
+     */
     class QuickSystemButtonArea : public QObject {
         Q_OBJECT
     public:
@@ -37,7 +42,7 @@ namespace QWK {
         QPointer<QQuickItem> m_item;
         QList<QMetaObject::Connection> m_connections;
         QRect m_lastRect;
-        QQuickWindow *m_lastWindow = nullptr; // Identity only; never dereferenced.
+        QQuickWindow *m_lastWindow = nullptr; // Used for identity only and never dereferenced.
         bool m_hadItem = false;
         bool m_pending = false;
         bool m_rebuild = true;

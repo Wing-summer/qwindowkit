@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef WINDOWS10BORDERHANDLER_P_H
 #define WINDOWS10BORDERHANDLER_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QtGui/QWindow>
 #include <QtCore/QEvent>
@@ -36,15 +34,17 @@ namespace QWK {
             const QPointer<AbstractWindowContext> context(ctx);
             const auto windowId = ctx->windowId();
             if (!ctx->windowAttribute(QStringLiteral("extra-margins")).isValid()) {
-                // https://github.com/microsoft/terminal/blob/71a6f26e6ece656084e87de1a528c4a8072eeabd/src/cascadia/WindowsTerminal/NonClientIslandWindow.cpp#L940
-                // Must extend top frame to client area
+                /*
+                 * https://github.com/microsoft/terminal/blob/71a6f26e6ece656084e87de1a528c4a8072eeabd/src/cascadia/WindowsTerminal/NonClientIslandWindow.cpp#L940
+                 * The top frame must be extended into the client area.
+                 */
                 static QVariant defaultMargins = QVariant::fromValue(QMargins(0, 1, 0, 0));
                 ctx->setWindowAttribute(QStringLiteral("extra-margins"), defaultMargins);
             }
             if (!guard || !context || context->windowId() != windowId)
                 return;
 
-            // Enable dark mode by default, otherwise the system borders are white
+            // The dark mode is enabled by default, because the system borders are white otherwise.
             if (!ctx->windowAttribute(QStringLiteral("dark-mode")).isValid())
                 ctx->setWindowAttribute(QStringLiteral("dark-mode"), true);
             if (guard && context && context->windowId() == windowId)
@@ -57,8 +57,10 @@ namespace QWK {
         }
 
         inline void updateExtraMargins(bool windowActive) {
-            // This handler is installed only when win10-border-needed is true.
-            // Activation is platform state, not a new application attribute value.
+            /*
+             * The handler is installed only if win10-border-needed is true. The activation state is
+             * platform state and not an attribute value of the application.
+             */
             ctx->setWindows10BorderActive(windowActive);
         }
 
@@ -92,11 +94,12 @@ namespace QWK {
                 case WM_THEMECHANGED:
                 case WM_SYSCOLORCHANGE:
                 case WM_DWMCOLORIZATIONCOLORCHANGED: {
-                    // If we do not refresh this property, the native border will turn white
-                    // permanently (like the dark mode is turned off) after the user changes
-                    // the accent color in system personalization settings.
-                    // So we need this ugly hack to re-apply dark mode to get rid of this
-                    // strange Windows bug.
+                    /*
+                     * After the user changes the accent color in the personalization settings,
+                     * Windows draws the native border white, as if the dark mode were disabled,
+                     * until the dark mode is applied again. The attribute is therefore written
+                     * again.
+                     */
                     if (ctx->windowAttribute(QStringLiteral("dark-mode")).toBool()) {
                         ctx->setWindowAttribute(QStringLiteral("dark-mode"), true);
                     }

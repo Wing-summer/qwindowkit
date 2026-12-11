@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "nativeeventfilter_p.h"
 
@@ -37,8 +39,7 @@ namespace QWK {
         m_nativeDispatch.remove(filter, &NativeEventFilter::m_nativeDispatcher);
     }
 
-    // Avoid adding multiple global native event filters to QGuiApplication
-    // in this library.
+    // The library installs at most one global native event filter on QGuiApplication.
     class AppMasterNativeEventFilter : public QAbstractNativeEventFilter,
                                        public NativeEventDispatcher {
     public:
@@ -46,7 +47,7 @@ namespace QWK {
             qApp->installNativeEventFilter(this);
         }
 
-        // The base class removes automatically
+        // The base class removes the filter automatically.
         ~AppMasterNativeEventFilter() override = default;
 
         bool nativeEventFilter(const QByteArray &eventType, void *message,
@@ -69,9 +70,11 @@ namespace QWK {
     AppNativeEventFilter::~AppNativeEventFilter() {
         auto master = AppMasterNativeEventFilter::instance;
         master->removeNativeEventFilter(this);
-        // Never destroy the master from inside its own dispatch, its stack frame is still
-        // alive. It stays registered with an empty filter list instead, and the next
-        // AppNativeEventFilter simply picks it up again.
+        /*
+         * The master filter is not destroyed inside its own dispatch, because its stack frame is
+         * still active. The master filter remains registered with an empty filter list, and the
+         * next AppNativeEventFilter reuses it.
+         */
         if (master->m_nativeDispatch.isIdleAndEmpty()) {
             delete std::exchange(AppMasterNativeEventFilter::instance, nullptr);
         }

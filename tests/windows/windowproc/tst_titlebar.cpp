@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 #include <type_traits>
@@ -60,7 +62,10 @@ namespace {
     void checkHit(QWindow *window, const QPoint &position, LRESULT expected) {
         const auto dpr = window->devicePixelRatio();
         const auto hwnd = reinterpret_cast<HWND>(window->winId());
-        // Use client origin plus scaled client coordinates, avoiding mixed-DPI global mapping.
+        /*
+         * The position is the client origin plus scaled client coordinates, which avoids a global
+         * mapping across monitors with different DPI.
+         */
         POINT native{qRound(position.x() * dpr), qRound(position.y() * dpr)};
         QVERIFY(::ClientToScreen(hwnd, &native));
         DWORD_PTR actual = 0;
@@ -98,7 +103,7 @@ namespace {
         if (QTest::currentTestFailed())
             return;
 
-        // Move the registered objects out of the title while keeping their scene positions.
+        // The registered objects leave the title bar and keep their scene positions.
         place(button.get(), root(window), QRect(60, 30, 80, 40));
         place(excluded.get(), root(window), QRect(200, 30, 80, 40));
         QPointer<Item> survivingButton(button.get()), survivingExcluded(excluded.get());
@@ -107,8 +112,10 @@ namespace {
             excluded.reset();
             QVERIFY(!agent.systemButton(Button::Close));
         }
-        // Destroying the current title bar removes it and unsets its registrations, with the
-        // signals of a removal. A system button destroyed earlier is no longer reported.
+        /*
+         * Destroying the current title bar removes it and unsets its registrations, with the
+         * signals of a removal. A system button destroyed earlier is no longer reported.
+         */
         int expectedTitles = 1;
         int expectedButtons = 1;
         if (scenario != "live-title") {
@@ -123,7 +130,10 @@ namespace {
         QCOMPARE(titles.count(), expectedTitles);
         QCOMPARE(buttons.count(), expectedButtons);
 
-        // Declared before the items: destroying the current title bar emits the signal.
+        /*
+         * Declared before the items, because the destruction of the current title bar emits the
+         * signal.
+         */
         bool cleanAtSignal = false;
         Item replacement, third;
         place(&replacement, root(window), QRect(40, 20, 500, 60));

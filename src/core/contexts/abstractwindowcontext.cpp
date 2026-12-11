@@ -1,6 +1,8 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "abstractwindowcontext_p.h"
 
@@ -81,16 +83,20 @@ namespace QWK {
             return false;
         }
 
-        // All system buttons and hit-test visible items are dereferenced, even if the previous
-        // title bar has been destroyed or never existed. Setting a null title bar also dereferences
-        // them.
+        /*
+         * All system buttons and hit-test visible items are dereferenced, even if the previous
+         * title bar has been destroyed or never existed. Setting a null title bar also dereferences
+         * them.
+         */
         removeSystemButtonsAndHitTestItems();
         m_titleBar = item;
         return true;
     }
 
-    // Unlike setTitleBar(nullptr), also takes effect if the title bar pointer has already been
-    // cleared by the destruction of the title bar.
+    /*
+     * Unlike setTitleBar(nullptr), also takes effect if the title bar pointer has already been
+     * cleared by the destruction of the title bar.
+     */
     void AbstractWindowContext::removeTitleBar() {
         removeSystemButtonsAndHitTestItems();
         m_titleBar = nullptr;
@@ -106,8 +112,10 @@ namespace QWK {
     bool AbstractWindowContext::isInSystemButtons(const QPoint &pos,
                                                   WindowAgentBase::SystemButton *button) const {
         *button = WindowAgentBase::Unknown;
-        // System buttons are part of the title bar. The part of a button outside the title bar
-        // is client area, and the window has no system buttons without a title bar.
+        /*
+         * System buttons are part of the title bar. The part of a button outside the title bar
+         * is client area, and the window has no system buttons without a title bar.
+         */
         if (!titleBarContains(pos)) {
             return false;
         }
@@ -126,27 +134,27 @@ namespace QWK {
 
     bool AbstractWindowContext::titleBarContains(const QPoint &pos) const {
         if (!m_titleBar || !m_windowHandle) {
-            // There's no title bar at all, the mouse will always be in the client area.
+            // Without a title bar, every point is in the client area.
             return false;
         }
         if (!m_delegate->isVisible(m_titleBar) || !m_delegate->isEnabled(m_titleBar)) {
-            // The title bar is hidden or disabled for some reason, treat it as there's
-            // no title bar.
+            // A hidden or disabled title bar is treated as absent.
             return false;
         }
         QRect windowRect = {QPoint(0, 0), m_windowHandle->size()};
         QRect titleBarRect = m_delegate->mapGeometryToScene(m_titleBar);
         if (!titleBarRect.intersects(windowRect)) {
-            // The title bar is totally outside the window for some reason,
-            // also treat it as there's no title bar.
+            // A title bar outside the window is treated as absent.
             return false;
         }
         return m_delegate->containsScenePoint(m_titleBar, pos);
     }
 
     bool AbstractWindowContext::isInTitleBarDraggableArea(const QPoint &pos) const {
-        // Hit-test visible items outside the title bar have no effect, because only the
-        // title bar is draggable.
+        /*
+         * Hit-test visible items outside the title bar have no effect, because only the
+         * title bar is draggable.
+         */
         if (!titleBarContains(pos)) {
             return false;
         }
@@ -156,8 +164,10 @@ namespace QWK {
             return false;
         }
 
-        // Hidden and disabled items receive no mouse input, like hidden and disabled title bars
-        // and system buttons, therefore they do not exclude the area from dragging.
+        /*
+         * Hidden and disabled items receive no mouse input, like hidden and disabled title bars
+         * and system buttons, therefore they do not exclude the area from dragging.
+         */
         for (auto &&item : std::as_const(m_hitTestVisibleItems)) {
             if (item && m_delegate->isVisible(item) && m_delegate->isEnabled(item) &&
                 m_delegate->containsScenePoint(item, pos)) {
@@ -223,10 +233,11 @@ namespace QWK {
         auto oldWinId = m_windowId;
         m_windowId = m_winIdChangeEventFilter->winId();
 
-        // In Qt6, after QWidget::close() is called, the related QWindow's all surfaces and the
-        // platform window will be removed, and the WinId will be set to 0. After that, when the
-        // QWidget is shown again, the whole things will be recreated again.
-        // As a result, we must update our WindowContext each time the WinId changes.
+        /*
+         * In Qt 6, QWidget::close() destroys the surfaces and the platform window of the QWindow,
+         * and the WinId becomes 0. Showing the widget again creates them anew. The context
+         * therefore updates its window state at every change of the WinId.
+         */
         const auto oldWindow = m_windowHandle;
         if (m_windowHandle) {
             m_windowHandle->removeEventFilter(this);
@@ -246,8 +257,10 @@ namespace QWK {
                 return;
 
             if (m_windowId) {
-                // Each original revision is replayed at most once. Updates made by
-                // callbacks apply themselves; never replay a superseded snapshot.
+                /*
+                 * Each original revision is replayed at most once. An update made by a callback
+                 * applies itself, therefore a superseded snapshot is never replayed.
+                 */
                 const auto attributes = m_windowAttributesOrder;
                 for (const auto &attribute : attributes) {
                     auto it = m_windowAttributes.constFind(attribute.key);
@@ -259,7 +272,10 @@ namespace QWK {
                     if (!self || m_windowRevision != revision)
                         return;
                     if (!accepted && change.isCurrent()) {
-                        // Re-find after the callback: it may rehash, erase or splice.
+                        /*
+                         * The entry is looked up again, because the callback can modify both
+                         * containers.
+                         */
                         it = m_windowAttributes.constFind(attribute.key);
                         if (it != m_windowAttributes.cend() &&
                             it.value()->revision == attribute.revision) {
@@ -270,7 +286,7 @@ namespace QWK {
                 }
             }
 
-            // Send to shared dispatchers
+            // Dispatch to the shared event dispatchers
             QEvent e(QEvent::WinIdChange);
             sharedDispatch(m_host, &e);
         }
@@ -285,8 +301,10 @@ namespace QWK {
     }
 
     bool AbstractWindowContext::setWindowAttribute(const QString &key, const QVariant &attribute) {
-        // Copy inputs: callers may pass references into
-        // storage that a synchronous platform callback changes or destroys.
+        /*
+         * The arguments are copied, because a caller can pass references into storage that a
+         * synchronous platform callback changes or destroys.
+         */
         const QString name = key;
         const QVariant value = attribute;
         auto it = m_windowAttributes.constFind(name);

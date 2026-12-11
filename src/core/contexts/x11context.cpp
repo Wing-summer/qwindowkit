@@ -1,7 +1,9 @@
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2025-2027 Wing-summer (wingsummer)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2025-2027 Wing-summer (wingsummer)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 
 #include "x11context_p.h"
@@ -9,12 +11,12 @@
 #include "qwindowkit_x11.h"
 
 #ifdef QWK_HAS_X11_CONTEXT
-// Xlib client-message layout; Display remains opaque.
+// Layout of the Xlib client message. Display remains an opaque type.
 typedef struct {
     int type;
-    unsigned long serial; /* # of last request processed by server */
-    Bool send_event;      /* true if this came from a SendEvent request */
-    Display *display;     /* Display the event was read from */
+    unsigned long serial; // Serial number of the last request that the server processed
+    Bool send_event;      // Whether a SendEvent request sent the event
+    Display *display;     // Display from which the event was read
     Window window;
     Atom message_type;
     int format;
@@ -25,12 +27,9 @@ typedef struct {
     } data;
 } XClientMessageEvent;
 
-/*
- * this union is defined so Xlib can always use the same sized
- * event structure internally, to avoid memory fragmentation.
- */
+// Xlib uses the union to give every event the same size.
 union _XEvent {
-    // delete so many members but size unchanged because of pad
+    // The other members are omitted, and the padding keeps the size of the union.
     XClientMessageEvent xclient;
     long pad[24];
 };
@@ -46,8 +45,10 @@ namespace QWK {
     }
 
     void X11Context::showSystemMenu(const QPoint &pos) {
-        // showSystemMenu() is public API and may be called before the window is created or
-        // after it has been destroyed.
+        /*
+         * showSystemMenu() is public API and may be called before the window is created or
+         * after it has been destroyed.
+         */
         if (!m_windowId || !m_windowHandle) {
             return;
         }
@@ -65,7 +66,7 @@ namespace QWK {
         const auto &api = QWK::Private::x11API();
         Q_ASSERT(api.isValid());
 
-        // some marcos to constexpr in X11
+        // X11 macros as constexpr constants
         constexpr auto None = 0L;
         constexpr auto ClientMessage = 33;
         constexpr auto False = 0;
@@ -73,26 +74,27 @@ namespace QWK {
         constexpr auto SubstructureNotifyMask = 1L << 19;
         constexpr auto SubstructureRedirectMask = 1L << 20;
 
-        // use window id (XID)
+        // The window is identified by its XID.
         auto xwin = static_cast<Window>(m_windowId);
         Atom atom = api.XInternAtom(display, "_GTK_SHOW_WINDOW_MENU", False);
         if (atom == None)
-            return; // WM might not support this atom
+            return; // The window manager can lack support for the atom.
         XEvent ev{};
         ev.xclient.type = ClientMessage;
         ev.xclient.window = xwin;
         ev.xclient.message_type = atom;
 
-        // The format member is set to 8, 16, or 32
-        // and specifies whether the data should be viewed as
-        // a list of bytes, shorts, or longs - typeof(xclient.data).
+        /*
+         * The format member is 8, 16 or 32 and specifies whether the data is a list of bytes,
+         * shorts or longs.
+         */
         ev.xclient.format = 32;
 
         qreal dpr = m_windowHandle->devicePixelRatio();
         int root_x = qRound(pos.x() * dpr);
         int root_y = qRound(pos.y() * dpr);
 
-        ev.xclient.data.l[0] = Button3; // right button
+        ev.xclient.data.l[0] = Button3; // Right button
         ev.xclient.data.l[1] = root_x;
         ev.xclient.data.l[2] = root_y;
 

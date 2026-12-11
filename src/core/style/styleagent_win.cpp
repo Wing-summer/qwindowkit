@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "styleagent_p.h"
 #include "styleagentregistry_p.h"
@@ -25,9 +27,11 @@ namespace QWK {
     }
 
     static void notifyAllStyleAgents() {
-        // A signal receiver can destroy or create agents, or process a nested system
-        // notification. The registry skips destroyed agents and stops the outdated batch, which
-        // would otherwise deliver the older values to the remaining agents.
+        /*
+         * A signal receiver can destroy or create agents, or process a nested system
+         * notification. The registry skips destroyed agents and stops the outdated batch, which
+         * would otherwise deliver the older values to the remaining agents.
+         */
         g_styleAgentSet->notify([] { return std::make_pair(getSystemTheme(), getAccentColor()); });
     }
 
@@ -37,8 +41,7 @@ namespace QWK {
                                QT_NATIVE_EVENT_RESULT_TYPE *result) override {
             Q_UNUSED(eventType)
 
-            // It has been observed that the pointer that Qt gives us is sometimes null on some
-            // machines. We need to guard against it in such scenarios.
+            // Qt passes null pointers on some machines.
             if (!result || !message) {
                 return false;
             }
@@ -63,19 +66,23 @@ namespace QWK {
             }
 
             if (notify) {
-                // Notifying emits signals, so the last StyleAgent may well be destroyed from
-                // inside the call below, which would ask us to delete ourselves while this very
-                // stack frame is still alive. Defer that until we have unwound.
+                /*
+                 * The notification emits signals, and a receiver can destroy the last StyleAgent,
+                 * which requests the deletion of this filter while its frame is still on the
+                 * stack. The deletion is therefore deferred until the dispatch has returned.
+                 */
                 ++dispatchDepth;
                 notifyAllStyleAgents();
                 --dispatchDepth;
 
                 if (dispatchDepth == 0 && uninstallPending) {
                     uninstallPending = false;
-                    // A new StyleAgent may have been created in the meantime, only leave if
-                    // there is still nobody left to notify.
+                    /*
+                     * A new StyleAgent can have been created in the meantime, therefore the
+                     * function returns only if no agent remains to be notified.
+                     */
                     if (g_styleAgentSet->isEmpty()) {
-                        uninstall(); // 'this' is deleted here, touch no members afterwards
+                        uninstall(); // Deletes the filter. No member is accessed afterwards.
                     }
                 }
             }
@@ -98,8 +105,10 @@ namespace QWK {
                 return;
             }
             if (dispatchDepth > 0) {
-                // We are inside our own nativeEventFilter(), deleting the object now would pull
-                // the ground from under it. nativeEventFilter() picks this up when it unwinds.
+                /*
+                 * The call comes from inside nativeEventFilter() of this filter, which deletes
+                 * the filter when the dispatch returns.
+                 */
                 uninstallPending = true;
                 return;
             }

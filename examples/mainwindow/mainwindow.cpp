@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "mainwindow.h"
 
@@ -66,8 +68,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle(tr("Example MainWindow"));
     resize(800, 600);
 
-    // setFixedHeight(600);
-    // windowAgent->centralize();
+    /*
+     * setFixedHeight(600);
+     * windowAgent->centralize();
+     */
 }
 
 #ifndef Q_OS_MACOS
@@ -137,11 +141,11 @@ bool MainWindow::event(QEvent *event) {
 }
 
 void MainWindow::installWindowAgent() {
-    // 1. Setup window agent
+    // 1. Installs the window agent.
     windowAgent = new QWK::WidgetWindowAgent(this);
     windowAgent->setup(this);
 
-    // 2. Construct your title bar
+    // 2. Builds the title bar.
     auto menuBar = [this]() {
         auto menuBar = new QMenuBar(this);
 
@@ -195,8 +199,10 @@ void MainWindow::installWindowAgent() {
         winStyleGroup->addAction(micaAltAction);
         connect(winStyleGroup, &QActionGroup::triggered, this,
                 [this, winStyleGroup](QAction *action) {
-                    // Unset all custom style attributes first, otherwise the style will not display
-                    // correctly
+                    /*
+                     * All custom style attributes are unset first, because the style is otherwise
+                     * displayed incorrectly.
+                     */
                     for (const QAction *_act : winStyleGroup->actions()) {
                         const QString data = _act->data().toString();
                         if (data.isEmpty() || data == QStringLiteral("none")) {
@@ -226,9 +232,10 @@ void MainWindow::installWindowAgent() {
             }
         });
 #elif defined(Q_OS_MACOS)
-        // Set whether to use system buttons (close/minimize/zoom)
-        // - true:  Hide system buttons (use custom UI controls)
-        // - false: Show native system buttons (default behavior)
+        /*
+         * true hides the native close, minimize and zoom buttons in favor of custom controls. false
+         * shows the native buttons, which is the default.
+         */
         windowAgent->setWindowAttribute(QStringLiteral("no-system-buttons"), false);
 
         auto polishMacStyle = [this](bool customStyle) {
@@ -448,9 +455,10 @@ void MainWindow::installWindowAgent() {
             showNormal();
         }
 
-        // It's a Qt issue that if a QAbstractButton::clicked triggers a window's maximization,
-        // the button remains to be hovered until the mouse move. As a result, we need to
-        // manually send leave events to the button.
+        /*
+         * If QAbstractButton::clicked() maximizes the window, Qt keeps the hover state of the
+         * button until the mouse moves, therefore the button receives leave events explicitly.
+         */
         emulateLeaveEvent(maxButton);
     });
     connect(windowBar, &QWK::WindowBar::closeRequested, this, &QWidget::close);

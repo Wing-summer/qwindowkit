@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <QtTest/QTest>
@@ -308,7 +310,8 @@ private Q_SLOTS:
         legacyMode = true;
         Host host;
         QVERIFY(host.agent->setWindowAttribute(extra, QVariant::fromValue(custom)));
-        context->legacy = false; // Set up the current-OS Mica path before testing legacy Acrylic.
+        // The Mica path of the current system is set up before the legacy Acrylic test.
+        context->legacy = false;
         QVERIFY(host.agent->setWindowAttribute("mica", true));
         context->legacy = true;
         QCOMPARE(context->appliedMargins, extended);
@@ -395,8 +398,10 @@ private Q_SLOTS:
             if (action == "write")
                 innerAccepted = host.agent->setWindowAttribute(acrylic, false);
             else if (action == "related-write") {
-                // Exercise the shared material revision even when the outer call
-                // uses ACCENT_POLICY and the inner one uses the modern backdrop.
+                /*
+                 * The test covers the shared material revision if the outer call uses ACCENT_POLICY
+                 * and the inner call uses the modern backdrop.
+                 */
                 context->legacy = false;
                 innerAccepted = host.agent->setWindowAttribute("mica", true);
                 context->legacy = legacy;
@@ -405,7 +410,7 @@ private Q_SLOTS:
             else
                 host.agent.reset();
         };
-        // Use the context entry directly: the callback may delete the public agent.
+        // The context is called directly, because the callback can delete the public agent.
         QVERIFY(!alive->setWindowAttribute(acrylic, true));
         QVERIFY(invoked);
         if (action == "delete") {
@@ -450,8 +455,10 @@ private Q_SLOTS:
             QVERIFY(context->realLegacySupport());
             for (int i = 0; i < 2; ++i) {
                 QVERIFY(host.agent->setWindowAttribute(acrylic, true));
-                // No private getter requirement: assert the payload accepted by the
-                // actual setter, not a fabricated policy readback or visual result.
+                /*
+                 * The private API has no getter. The test asserts the payload that the setter
+                 * accepts, not a fabricated readback or a visual result.
+                 */
                 QCOMPARE(context->policy.dwAccentState, DWORD(ACCENT_ENABLE_ACRYLICBLURBEHIND));
                 QCOMPARE(context->appliedMargins, extended);
                 host.recreate();

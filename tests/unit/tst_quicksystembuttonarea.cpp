@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtGui/QGuiApplication>
 #include <QtQml/QQmlComponent>
@@ -273,7 +275,7 @@ private Q_SLOTS:
     void retainedCallbackAfterReplacement() {
         Fixture f;
         auto area = std::make_unique<QWK::QuickSystemButtonArea>(&f.item);
-        // Same guarded capture contract used by the macOS adapter.
+        // The guarded capture follows the contract of the macOS adapter.
         const auto oldCallback = [guard = QPointer<QWK::QuickSystemButtonArea>(area.get()),
                                   window = QPointer<QQuickWindow>(&f.window)] {
             return guard ? guard->sceneRect(window) : QRect();

@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef QWK_TEST_WINDOWCONTEXTFIXTURE_H
 #define QWK_TEST_WINDOWCONTEXTFIXTURE_H
@@ -24,8 +26,10 @@ namespace QwkTest {
         const WId &id;
     };
 
-    // Supply deterministic platform inputs. Attribute storage, replay, registration and hit
-    // testing remain the production AbstractWindowContext implementation.
+    /*
+     * Supplies deterministic platform inputs. Attribute storage, replay, registration and hit
+     * testing remain the production implementation of AbstractWindowContext.
+     */
     class Delegate : public QWK::WindowItemDelegate {
     public:
         explicit Delegate(QWindow *window) : host(window) {}

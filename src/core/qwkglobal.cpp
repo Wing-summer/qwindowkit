@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "qwkglobal_p.h"
 
@@ -11,8 +13,10 @@
 namespace QWK {
 
     bool forwardObjectEventFilters(QObject *currentFilter, QObject *receiver, QEvent *event) {
-        // https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/corelib/kernel/qcoreapplication.cpp#L1244
-        // Send the event through the rest event filters
+        /*
+         * https://github.com/qt/qtbase/blob/e26a87f1ecc40bc8c6aa5b889fce67410a57a702/src/corelib/kernel/qcoreapplication.cpp#L1244
+         * The event passes through the event filters that follow the current filter.
+         */
         auto d = QObjectPrivate::get(receiver);
         bool findCurrent = false;
         if (receiver != QCoreApplication::instance() && d->extraData) {
@@ -20,7 +24,7 @@ namespace QWK {
                 QObject *obj = d->extraData->eventFilters.at(i);
                 if (!findCurrent) {
                     if (obj == currentFilter) {
-                        findCurrent = true; // Will start to filter from the next one
+                        findCurrent = true; // Filtering starts at the next filter.
                     }
                     continue;
                 }

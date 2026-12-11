@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -96,7 +98,7 @@ private Q_SLOTS:
         QCOMPARE(current.calls, 0);
     }
 
-    // Qt skips an event filter that lives in another thread, and so does the forwarding.
+    // Qt skips an event filter that lives in another thread, and the forwarding skips it as well.
     void filtersInOtherThreadsAreSkipped() {
         QObject receiver;
         Filter remaining, foreign, current;

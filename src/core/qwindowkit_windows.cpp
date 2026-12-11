@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "qwindowkit_windows.h"
 
@@ -31,9 +33,11 @@ namespace QWK {
             if (::RegOpenKeyExW(parent, subKey, 0, KEY_READ, &key) != ERROR_SUCCESS)
                 return std::nullopt;
 
-            // The buffer holds the largest accepted type. A larger value fails with
-            // ERROR_MORE_DATA. Type and data are read together because a value may change
-            // between separate queries.
+            /*
+             * The buffer holds the largest accepted type. A larger value fails with
+             * ERROR_MORE_DATA. Type and data are read together because a value may change
+             * between separate queries.
+             */
             BYTE buffer[sizeof(ULONGLONG)] = {};
             DWORD type = REG_NONE;
             DWORD size = sizeof(buffer);

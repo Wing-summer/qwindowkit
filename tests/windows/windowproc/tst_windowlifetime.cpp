@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -21,8 +23,10 @@ namespace {
     bool childProcess = false;
     QList<void *> retiredPages;
 
-    // Keep the address reserved after destruction. Any stale read/write faults in
-    // the isolated child, independent of heap reuse or optional sanitizer tooling.
+    /*
+     * The address remains reserved after the destruction. Every stale read or write faults in the
+     * isolated child process, independently of heap reuse and of sanitizers.
+     */
     void *allocatePage(size_t size) {
         auto page = ::VirtualAlloc(nullptr, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
         if (!page)
@@ -135,8 +139,10 @@ namespace {
                 const auto callback = std::exchange(action, {});
                 callback();
                 if (consumeTrigger) {
-                    // The old QPA window was destroyed. Do not let Qt continue
-                    // delivering this native message to that obsolete receiver.
+                    /*
+                     * The old QPA window is destroyed, and Qt must not deliver the native message
+                     * to the obsolete receiver.
+                     */
                     *result = 0;
                     return true;
                 }
@@ -216,7 +222,7 @@ private Q_SLOTS:
                 window.destroy();
                 window.create();
             } else if (scenario == "other-keys") {
-                // Write other supported keys while the outer platform operation is active.
+                // Other supported keys are written while the outer platform operation is active.
                 nestedResult = context->setWindowAttribute("no-system-menu", true) &&
                                context->setWindowAttribute("dark-mode", true) &&
                                context->setWindowAttribute(
@@ -335,7 +341,10 @@ private Q_SLOTS:
             } else if (scenario == "recreate-window") {
                 window->recreate();
             } else if (scenario == "nested") {
-                // A second menu request inside the first must not own/clear its hook.
+                /*
+                 * A second menu request inside the first must not own or clear the hook of the
+                 * first.
+                 */
                 ::SendMessageW(hwnd, WM_SYSCOMMAND, SC_KEYMENU, VK_SPACE);
                 nestedVisited = true;
             }
@@ -357,7 +366,7 @@ private Q_SLOTS:
             QVERIFY(nestedVisited);
         if (window && agent) {
             QVERIFY(agent->context()->iconStateClear());
-            // A later independent menu still works after cleanup/recreation.
+            // A later independent menu works after the cleanup and the recreation.
             int later = 0;
             window->menuAction = [&](HWND) {
                 ++later;
@@ -393,8 +402,10 @@ private Q_SLOTS:
                 widget.reset();
             };
             agent->context()->installSharedEventFilter(&observer);
-            // Exercise Qt's receiver-deletion contract with an explicit WinIdChange.
-            // Destroying QWidget from inside QWidget::destroy() itself is unsupported.
+            /*
+             * The test covers the receiver deletion contract of Qt with an explicit WinIdChange.
+             * Destroying a QWidget from inside QWidget::destroy() is unsupported.
+             */
             agent->context()->forgetRecordedId();
             QEvent event(QEvent::WinIdChange);
             QVERIFY(QCoreApplication::sendEvent(widget.get(), &event));
@@ -421,15 +432,19 @@ private Q_SLOTS:
             } else if (scenario == "nested" && notifications == 1) {
                 QPlatformSurfaceEvent nested(QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed);
                 QCoreApplication::sendEvent(window.get(), &nested);
-                // Still in the outer destruction notification: the native surface
-                // exists, but must remain logically unavailable throughout this frame.
+                /*
+                 * The outer destruction notification is still active. The native surface exists but
+                 * must remain unavailable throughout the frame.
+                 */
                 context->notifyWinIdChange();
             }
         };
         context->installSharedEventFilter(&observer);
         if (scenario == "delete-receiver") {
-            // QObject allows deletion from a filter, provided delivery is consumed.
-            // Do not delete QWindow from inside its own destroy() implementation.
+            /*
+             * QObject allows a deletion from a filter if the delivery is consumed. A QWindow must
+             * not be deleted from inside its own destroy() implementation.
+             */
             QPlatformSurfaceEvent event(QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed);
             QVERIFY(QCoreApplication::sendEvent(window.get(), &event));
             QVERIFY(!window);

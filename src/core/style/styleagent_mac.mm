@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "styleagent_p.h"
 #include "styleagentregistry_p.h"
@@ -33,9 +35,7 @@ namespace QWK {
 
 }
 
-//
 // Objective C++ Begin
-//
 
 @interface QWK_SystemThemeObserver : NSObject {
 }
@@ -70,9 +70,7 @@ namespace QWK {
 
 @end
 
-//
 // Objective C++ End
-//
 
 
 namespace QWK {
@@ -89,7 +87,7 @@ namespace QWK {
         systemTheme = getSystemTheme();
         systemAccentColor = getAccentColor();
 
-        // Alloc
+        // Allocation
         if (g_styleAgentSet->isEmpty()) {
             g_systemThemeObserver = [[QWK_SystemThemeObserver alloc] init];
         }
@@ -102,7 +100,7 @@ namespace QWK {
             return;
 
         if (g_styleAgentSet->isEmpty()) {
-            // Delete
+            // Deletion
             [g_systemThemeObserver release];
             g_systemThemeObserver = nil;
         }

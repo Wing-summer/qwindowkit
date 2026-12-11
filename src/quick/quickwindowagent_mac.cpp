@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "quickwindowagent_p.h"
 #include "quicksystembuttonarea_p.h"
@@ -14,13 +16,18 @@ namespace QWK {
 
     void QuickWindowAgent::setSystemButtonArea(QQuickItem *item) {
         Q_D(QuickWindowAgent);
-        // A destroyed area's QPointer is null, but its handler still needs to be disconnected.
+        /*
+         * The QPointer of a destroyed area is null, but the handler of the area must still be
+         * disconnected.
+         */
         if (d->systemButtonAreaItem == item && (item || !d->systemButtonAreaItemHandler))
             return;
 
         auto ctx = d->context.get();
-        // QPointer is already null during destroyed(); still retire the old registration
-        // before installing another area or a custom callback.
+        /*
+         * The QPointer is already null during destroyed(). The previous registration is removed
+         * nevertheless before another area or a custom callback is installed.
+         */
         d->systemButtonAreaItemHandler.reset();
         d->systemButtonAreaItem = item;
         if (!item) {

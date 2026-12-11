@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 
@@ -10,8 +12,10 @@
 #include <QWKCore/private/styleagent_p.h>
 #include <QWKCore/private/styleagentregistry_p.h>
 
-// StyleAgentPrivate is not exported. styleagent.cpp is compiled into this test, and the platform
-// hooks below replace styleagent_win.cpp, styleagent_mac.mm and styleagent_linux.cpp.
+/*
+ * StyleAgentPrivate is not exported. styleagent.cpp is compiled into this test, and the platform
+ * hooks below replace styleagent_win.cpp, styleagent_mac.mm and styleagent_linux.cpp.
+ */
 namespace {
     QList<QWK::StyleAgentPrivate *> registered;
     int setupCalls = 0;
@@ -28,8 +32,10 @@ namespace {
         }
     };
 
-    // A notification equal to the initial state emits no signal. The tests that observe
-    // signals therefore start from an unknown theme and an invalid accent color.
+    /*
+     * A notification equal to the initial state emits no signal. The tests that observe
+     * signals therefore start from an unknown theme and an invalid accent color.
+     */
     void startUnknown() {
         initialTheme = QWK::StyleAgent::Unknown;
         initialAccent = QColor();

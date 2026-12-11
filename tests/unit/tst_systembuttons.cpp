@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 #include <QtGui/QGuiApplication>
@@ -87,8 +89,10 @@ private Q_SLOTS:
         QVERIFY2(window, qPrintable(component.errorString()));
         QVERIFY(window->property("initialized").toBool());
         QVariant result;
-        // Enter an actual QML function: it passes JavaScript numbers through Qt's
-        // enum conversion to the production QuickWindowAgent invokable methods.
+        /*
+         * The call runs through a QML function, which passes JavaScript numbers through the
+         * enumeration conversion of Qt to the invokable methods of QuickWindowAgent.
+         */
         QVERIFY(QMetaObject::invokeMethod(window.get(), "exercise", Q_RETURN_ARG(QVariant, result),
                                           Q_ARG(QVariant, QVariant(value)),
                                           Q_ARG(QVariant, QVariant(valid))));

@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef QWKWINDOWSEXTRA_P_H
 #define QWKWINDOWSEXTRA_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <limits>
 
@@ -24,7 +22,7 @@
 
 #include <QtCore/private/qsystemlibrary_p.h>
 
-// Don't include this header in any header files.
+// The header must not be included in other headers.
 
 typedef struct _MARGINS
 {
@@ -65,7 +63,10 @@ extern "C" {
 
 namespace QWK {
 
-    // Takes only a native handle so the Quick render thread never needs a window context.
+    /*
+     * Takes only a native handle, so that the Qt Quick render thread never requires a window
+     * context.
+     */
     inline void drawWindows10BorderNative(HWND hwnd) {
         if (!hwnd)
             return;
@@ -84,43 +85,52 @@ namespace QWK {
         // [set] BOOL, Allows the use of host backdrop brushes for the window.
         _DWMWA_USE_HOSTBACKDROPBRUSH = 17,
 
-        // Undocumented, the same with DWMWA_USE_IMMERSIVE_DARK_MODE, but available on systems
-        // before Win10 20H1.
+        /*
+         * Undocumented attribute with the meaning of DWMWA_USE_IMMERSIVE_DARK_MODE, available
+         * before Windows 10 20H1.
+         */
         _DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19,
 
-        // [set] BOOL, Allows a window to either use the accent color, or dark, according to the
-        // user Color Mode preferences.
+        /*
+         * [set] BOOL, Allows a window to either use the accent color, or dark, according to the
+         * user Color Mode preferences.
+         */
         _DWMWA_USE_IMMERSIVE_DARK_MODE = 20,
 
         // [set] WINDOW_CORNER_PREFERENCE, Controls the policy that rounds top-level window corners
         _DWMWA_WINDOW_CORNER_PREFERENCE = 33,
 
-        // [set] Set window border color [since Windows 11 Build 22000]
+        // [set] COLORREF, the color of the window border, available since Windows 11 build 22000
         _DWMWA_BORDER_COLOR = 34,
 
         // [get] UINT, width of the visible border around a thick frame window
         _DWMWA_VISIBLE_FRAME_BORDER_THICKNESS = 37,
 
-        // [get, set] SYSTEMBACKDROP_TYPE, Controls the system-drawn backdrop material of a window,
-        // including behind the non-client area.
+        /*
+         * [get, set] SYSTEMBACKDROP_TYPE, Controls the system-drawn backdrop material of a window,
+         * including behind the non-client area.
+         */
         _DWMWA_SYSTEMBACKDROP_TYPE = 38,
 
-        // Undocumented, use this value to enable Mica material on Win11 21H2. You should use
-        // DWMWA_SYSTEMBACKDROP_TYPE instead on Win11 22H2 and newer.
+        /*
+         * Undocumented attribute that enables the Mica material on Windows 11 21H2. Windows 11
+         * 22H2 and later provide DWMWA_SYSTEMBACKDROP_TYPE instead.
+         */
         _DWMWA_MICA_EFFECT = 1029
     };
 
     // Types used with DWMWA_SYSTEMBACKDROP_TYPE
     enum _DWM_SYSTEMBACKDROP_TYPE {
-        _DWMSBT_AUTO, // [Default] Let DWM automatically decide the system-drawn backdrop for this
-                      // window.
-        _DWMSBT_NONE, // [Disable] Do not draw any system backdrop.
-        _DWMSBT_MAINWINDOW,      // [Mica] Draw the backdrop material effect corresponding to a
-                                 // long-lived window.
-        _DWMSBT_TRANSIENTWINDOW, // [Acrylic] Draw the backdrop material effect corresponding to a
-                                 // transient window.
-        _DWMSBT_TABBEDWINDOW,    // [Mica Alt] Draw the backdrop material effect corresponding to a
-                                 // window with a tabbed title bar.
+        // Default. DWM selects the backdrop that the system draws for the window.
+        _DWMSBT_AUTO,
+        // No system backdrop.
+        _DWMSBT_NONE,
+        // Mica. The backdrop material of a long-lived window.
+        _DWMSBT_MAINWINDOW,
+        // Acrylic. The backdrop material of a transient window.
+        _DWMSBT_TRANSIENTWINDOW,
+        // Mica Alt. The backdrop material of a window with a tabbed title bar.
+        _DWMSBT_TABBEDWINDOW,
     };
 
     enum WINDOWCOMPOSITIONATTRIB {
@@ -164,7 +174,7 @@ namespace QWK {
         ACCENT_ENABLE_BLURBEHIND = 3,        // Traditional DWM blur
         ACCENT_ENABLE_ACRYLICBLURBEHIND = 4, // RS4 1803
         ACCENT_ENABLE_HOST_BACKDROP = 5,     // RS5 1809
-        ACCENT_INVALID_STATE = 6             // Using this value will remove the window background
+        ACCENT_INVALID_STATE = 6             // The value removes the window background.
     };
 
     enum ACCENT_FLAG {
@@ -189,13 +199,14 @@ namespace QWK {
     using PWINDOWCOMPOSITIONATTRIBDATA = WINDOWCOMPOSITIONATTRIBDATA *;
 
     enum PREFERRED_APP_MODE {
-        PAM_DEFAULT = 0, // Default behavior on systems before Win10 1809. It indicates the
-                         // application doesn't support dark mode at all.
-        PAM_AUTO =
-            1, // Available since Win10 1809, let system decide whether to enable dark mode or not.
-        PAM_DARK = 2, // Available since Win10 1903, force dark mode regardless of the system theme.
-        PAM_LIGHT =
-            3, // Available since Win10 1903, force light mode regardless of the system theme.
+        // Behavior before Windows 10 1809. The application does not support the dark mode.
+        PAM_DEFAULT = 0,
+        // Windows 10 1809 and later. The system decides whether the dark mode is used.
+        PAM_AUTO = 1,
+        // Windows 10 1903 and later. The dark mode is used regardless of the system theme.
+        PAM_DARK = 2,
+        // Windows 10 1903 and later. The light mode is used regardless of the system theme.
+        PAM_LIGHT = 3,
         PAM_MAX = 4
     };
 
@@ -380,8 +391,7 @@ namespace QWK {
         if (!value) {
             return {};
         }
-        // The retrieved value is in the #AABBGGRR format, we need to
-        // convert it to the #AARRGGBB format which Qt expects.
+        // The registry stores #AABBGGRR, and Qt expects #AARRGGBB.
         QColor color = QColor::fromRgba(*value);
         if (!color.isValid()) {
             return {};
@@ -430,8 +440,10 @@ namespace QWK {
         if (apis.pGetSystemMetricsForDpi) {
             return apis.pGetSystemMetricsForDpi(index, dpi);
         }
-        // GetSystemMetrics() is scaled for the system DPI. Rescale that value to the requested
-        // DPI, using the same integer rounding primitive as Windows.
+        /*
+         * GetSystemMetrics() returns values for the system DPI. The value is scaled to the
+         * requested DPI with the same integer rounding function as Windows.
+         */
         return ::MulDiv(::GetSystemMetrics(index), int(dpi), int(getSystemDpi()));
     }
 
@@ -448,19 +460,20 @@ namespace QWK {
         }
         if (isWin10OrGreater()) {
             const quint32 dpi = getDpiForWindow(hwnd);
-            // When DPI is 96, it should be 1px.
+            // The thickness is 1 pixel at 96 DPI.
             return getSystemMetricsForDpi(SM_CXBORDER, dpi);
         }
-        // There's no such thing (a visible frame border line) before Win10.
+        // Windows versions before Windows 10 have no visible frame border.
         return 0;
     }
 
     inline int getResizeBorderThickness(HWND hwnd) {
         Q_ASSERT(hwnd);
         const quint32 dpi = getDpiForWindow(hwnd);
-        // When DPI is 96, SM_CXSIZEFRAME is 4px, SM_CXPADDEDBORDER is also 4px,
-        // so the result should be 8px. This result won't be affected by OS version,
-        // it's 8px in Win7, and so in Win11.
+        /*
+         * At 96 DPI, SM_CXSIZEFRAME and SM_CXPADDEDBORDER are 4 pixels each, and the result is 8
+         * pixels on every version from Windows 7 to Windows 11.
+         */
         return getSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) +
                getSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
     }
@@ -468,9 +481,11 @@ namespace QWK {
     inline int getTitleBarHeight(HWND hwnd) {
         Q_ASSERT(hwnd);
         const quint32 dpi = getDpiForWindow(hwnd);
-        // When DPI is 96, SM_CYCAPTION is 23px, so the result should be 31px.
-        // However, according to latest MS design manual, the title bar height
-        // should be 32px, maybe there's some rounding issue.
+        /*
+         * At 96 DPI, SM_CYCAPTION is 23 pixels, and the result is 31 pixels. The design guidelines
+         * of Microsoft specify a title bar height of 32 pixels. The cause of the difference is
+         * unknown.
+         */
         return getSystemMetricsForDpi(SM_CYCAPTION, dpi) +
                getSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) +
                getSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);

@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef SCREENRECTCALLBACK_P_H
 #define SCREENRECTCALLBACK_P_H
@@ -11,6 +13,14 @@
 
 namespace QWK::Private {
 
+    /*
+     * Storage of the system button area callback, safe against replacement during a call.
+     *
+     * set() marks the previous entry as outdated before it installs the new one. A Snapshot shares
+     * ownership of the entry it was taken from, therefore the callable stays alive while it runs,
+     * even if it replaces the callback or deletes its owner. A Snapshot taken before a replacement
+     * reports that it is no longer current, and its result is discarded.
+     */
     class ScreenRectCallbackState {
         struct Entry {
             ScreenRectCallback callback;
@@ -30,7 +40,10 @@ namespace QWK::Private {
             QRect operator()(const QSize &size) const {
                 if (!*this)
                     return {};
-                // Keep the callable alive even if it replaces itself or deletes its owner.
+                /*
+                 * The reference keeps the callable alive if the callable replaces itself or deletes
+                 * its owner.
+                 */
                 const QRect result = m_entry->callback(size);
                 return isCurrent() ? result : QRect{};
             }

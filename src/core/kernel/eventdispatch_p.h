@@ -1,17 +1,15 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef EVENTDISPATCH_P_H
 #define EVENTDISPATCH_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <algorithm>
 #include <memory>
@@ -24,10 +22,12 @@ namespace QWK {
 
     namespace Private {
 
-        // Registration, nested iteration and lifetime state shared by NativeEventDispatcher
-        // and SharedEventDispatcher. The owner pointer of a filter is the member specified by
-        // the owner argument, therefore one filter object can be registered with one native and
-        // one shared dispatcher independently.
+        /*
+         * Registration, nested iteration and lifetime state shared by NativeEventDispatcher
+         * and SharedEventDispatcher. The owner pointer of a filter is the member specified by
+         * the owner argument, therefore one filter object can be registered with one native and
+         * one shared dispatcher independently.
+         */
         template <class Filter>
         class EventDispatchState {
         public:
@@ -42,8 +42,10 @@ namespace QWK {
                 filter->*owner = dispatcher;
             }
 
-            // Removes the filter if it is registered here. During a dispatch, the entry becomes
-            // a null tombstone, which keeps the indexes of all active frames valid.
+            /*
+             * Removes the filter if it is registered here. During a dispatch, the entry becomes
+             * a null tombstone, which keeps the indexes of all active frames valid.
+             */
             template <class Dispatcher>
             void remove(Filter *filter, Dispatcher *Filter::*owner) {
                 const qsizetype index = m_filters.indexOf(filter);
@@ -56,8 +58,10 @@ namespace QWK {
                 filter->*owner = nullptr;
             }
 
-            // Marks the owning dispatcher as destroyed and detaches all filters. The owning
-            // dispatcher calls this function in its destructor.
+            /*
+             * Marks the owning dispatcher as destroyed and detaches all filters. The owning
+             * dispatcher calls this function in its destructor.
+             */
             template <class Dispatcher>
             void detach(Dispatcher *Filter::*owner) {
                 *m_alive = false;
@@ -67,28 +71,32 @@ namespace QWK {
                 }
             }
 
-            // Invokes the callback for each filter until a callback returns true. Returns true
-            // if a callback consumed the event or destroyed the owning dispatcher, and false
-            // otherwise.
+            /*
+             * Invokes the callback for each filter until a callback returns true. Returns true
+             * if a callback consumed the event or destroyed the owning dispatcher, and false
+             * otherwise.
+             */
             template <class Callback>
             bool dispatch(Callback callback) {
-                // A callback may install or remove filters, including itself, and may re-enter
-                // this function. Iteration therefore uses indexes and reads the size on every
-                // step. Removals leave tombstones until the outermost frame returns. A filter
-                // installed during a dispatch takes part in the same dispatch. A list iterator
-                // or element reference is never kept across a callback, because the callback
-                // may reallocate the list.
-                //
-                // A filter that is removed and installed again during a dispatch is appended
-                // behind the current index. Each dispatch invokes a filter at most once, because
-                // a filter that installs itself again on every invocation otherwise prevents the
-                // dispatch from terminating.
-                //
-                // A callback may destroy the owning dispatcher, and a new dispatcher may be
-                // constructed at the same address immediately. The liveness token belongs to one
-                // dispatcher lifetime instead of an address. After the owner is destroyed, this
-                // function returns without accessing any member and reports the event as
-                // consumed, because the caller must not continue through its destroyed context.
+                /*
+                 * A callback may install or remove filters, including itself, and may re-enter
+                 * this function. Iteration therefore uses indexes and reads the size on every
+                 * step. Removals leave tombstones until the outermost frame returns. A filter
+                 * installed during a dispatch takes part in the same dispatch. A list iterator
+                 * or element reference is never kept across a callback, because the callback
+                 * may reallocate the list.
+                 *
+                 * A filter that is removed and installed again during a dispatch is appended
+                 * behind the current index. Each dispatch invokes a filter at most once, because
+                 * a filter that installs itself again on every invocation otherwise prevents the
+                 * dispatch from terminating.
+                 *
+                 * A callback may destroy the owning dispatcher, and a new dispatcher may be
+                 * constructed at the same address immediately. The liveness token belongs to one
+                 * dispatcher lifetime instead of an address. After the owner is destroyed, this
+                 * function returns without accessing any member and reports the event as
+                 * consumed, because the caller must not continue through its destroyed context.
+                 */
                 const auto alive = m_alive;
                 ++m_depth;
                 bool filtered = false;

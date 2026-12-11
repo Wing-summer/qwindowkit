@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "quickwindowagent_p.h"
 
@@ -15,8 +17,11 @@ namespace QWK {
 
 #if QWINDOWKIT_CONFIG(ENABLE_WINDOWS_SYSTEM_BORDERS)
 
-    // Retain the native path's transparent painted surface and subpixel offset until its
-    // DWM seam workaround can be validated on Windows 10. Emulated borders do not use it.
+    /*
+     * The native path keeps its transparent painted surface and its subpixel offset, because the
+     * workaround for the DWM seam has not been validated on Windows 10. Emulated borders do not use
+     * the surface.
+     */
     class NativeBorderSurface : public QQuickPaintedItem {
     public:
         explicit NativeBorderSurface(QQuickItem *parent) : QQuickPaintedItem(parent) {
@@ -50,7 +55,7 @@ namespace QWK {
         bool shouldEnableNativePainter() const;
         void afterSynchronizing();
 
-        // Written on the GUI thread; read only during synchronization while it is blocked.
+        // Written on the GUI thread and read only during synchronization, which blocks it.
         QColor borderColor;
         WId nativeWindowId = 0;
         bool nativePainting = false;
@@ -91,7 +96,7 @@ namespace QWK {
         if (auto win = window()) {
             connect(win, &QQuickWindow::activeChanged, this, &BorderItem::updateGeometry);
             connect(win, &QQuickWindow::screenChanged, this, &BorderItem::updateGeometry);
-            // Backend selection may not be final before the first scene graph is initialized.
+            // The graphics backend can still change before the first scene graph is initialized.
             connect(win, &QQuickWindow::sceneGraphInitialized, this, &BorderItem::updateGeometry,
                     Qt::QueuedConnection);
             connect(win, &QQuickWindow::afterSynchronizing, this, &BorderItem::afterSynchronizing,
@@ -105,7 +110,10 @@ namespace QWK {
     }
 
     BorderItem::~BorderItem() {
-        // Stop render callbacks before destroying members and unregistering context filters.
+        /*
+         * The render callbacks stop before the members are destroyed and the context filters are
+         * unregistered.
+         */
         if (auto win = window()) {
             disconnect(win, nullptr, this, nullptr);
         }
@@ -130,7 +138,7 @@ namespace QWK {
         setX(0);
         setWidth(parentItem() ? parentItem()->width() : 0);
         if (nativePainting) {
-            // Preserve the original native workaround's surface geometry and opacity setup.
+            // The surface geometry and the opacity of the native workaround are preserved.
             setY(-0.49);
             setHeight(0.5);
             if (!nativeSurface) {
@@ -209,8 +217,11 @@ namespace QWK {
     }
 
     void BorderItem::afterSynchronizing() {
-        // The GUI thread is still blocked here. Paint independently of item dirtiness,
-        // retaining the native timing without querying ctx or its host from the render thread.
+        /*
+         * The GUI thread is still blocked here. The border is painted regardless of the dirty state
+         * of the item, which keeps the timing of the native path without queries of the context or
+         * its host from the render thread.
+         */
         if (nativePainting && isVisible()) {
             drawWindows10BorderNative(reinterpret_cast<HWND>(nativeWindowId));
         }

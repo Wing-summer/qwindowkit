@@ -1,18 +1,16 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef NATIVEEVENTFILTER_P_H
 #define NATIVEEVENTFILTER_P_H
 
-//
-//  W A R N I N G !!!
-//  -----------------
-//
-// This file is not part of the QWindowKit API. It is used purely as an
-// implementation detail. This header file may change from version to
-// version without notice, or may even be removed.
-//
+/*
+ * Private header of QWindowKit. The header is not part of the QWindowKit API and can change or
+ * be removed in any version without notice.
+ */
 
 #include <QWKCore/qwkglobal.h>
 #include <QWKCore/private/eventdispatch_p.h>
@@ -59,7 +57,7 @@ namespace QWK {
         Q_DISABLE_COPY(NativeEventFilter)
     };
 
-    // Automatically install to QCoreApplication at construction
+    // Installs itself on QCoreApplication at construction.
     class QWK_CORE_EXPORT AppNativeEventFilter : public NativeEventFilter {
     public:
         AppNativeEventFilter();

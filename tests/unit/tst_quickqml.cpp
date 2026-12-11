@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 
@@ -144,7 +146,7 @@ namespace {
 class QuickQmlTest : public QObject {
     Q_OBJECT
 private Q_SLOTS:
-    // Must run first: registration is process-wide.
+    // The test runs first, because the registration applies to the whole process.
     void importBeforeRegistration() {
         QQmlEngine engine;
         QString errors;

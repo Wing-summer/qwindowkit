@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "quickitemdelegate_p.h"
 
@@ -28,18 +30,24 @@ namespace QWK {
 
     bool QuickItemDelegate::containsScenePoint(const QObject *obj, const QPoint &pos) const {
         auto item = static_cast<const QQuickItem *>(obj);
-        // The inverse of the full item-to-scene transform, including all ancestors, maps the
-        // point to item coordinates. The scene bounding rectangle of a rotated item also
-        // contains empty corners.
+        /*
+         * The inverse of the full item-to-scene transform, including all ancestors, maps the
+         * point to item coordinates. The scene bounding rectangle of a rotated item also
+         * contains empty corners.
+         */
         bool invertible = false;
         const QTransform sceneToItem = item->itemTransform(nullptr, nullptr).inverted(&invertible);
         if (!invertible) {
-            // A collapsed item, for example with scale 0, has no hit area. QTransform::inverted()
-            // returns the identity in this case.
+            /*
+             * A collapsed item, for example with scale 0, has no hit area. QTransform::inverted()
+             * returns the identity in this case.
+             */
             return false;
         }
-        // QQuickItem::contains() is the containment test of Qt Quick input delivery, which
-        // also applies the containment mask.
+        /*
+         * QQuickItem::contains() is the containment test of Qt Quick input delivery, which
+         * also applies the containment mask.
+         */
         return item->contains(sceneToItem.map(QPointF(pos)));
     }
 

@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <QtTest/QTest>
@@ -25,8 +27,11 @@ namespace {
         bool rejectMargins = false;
         std::function<void(const QString &)> onChange;
         QVariant windowAttribute(const QString &key) const override {
-            // Exercise the real decoration and native attribute implementation on
-            // Windows 11 too. This is NOT Windows 10 DWM seam/appearance acceptance.
+            /*
+             * The test runs the real decoration and the native attribute implementation on Windows
+             * 11 as well. The test is no acceptance test of the DWM seam or of the appearance on
+             * Windows 10.
+             */
             if (key == QStringLiteral("win10-border-needed"))
                 return true;
             return Win32WindowContext::windowAttribute(key);
@@ -205,8 +210,11 @@ private Q_SLOTS:
             configured.insert("dark-mode", bool(dark));
         if (custom)
             configured.insert("extra-margins", QVariant::fromValue(margins));
-        // 0: attributes cached before context setup; 1: application sets them
-        // after setup, before the first surface; 2: decoration attaches to a surface.
+        /*
+         * Stage 0 caches the attributes before the context setup. In stage 1, the application sets
+         * them after the setup and before the first surface. In stage 2, the decoration attaches to
+         * a surface.
+         */
         if (stage != 1)
             preload = configured;
         Host host(quick);
@@ -224,7 +232,7 @@ private Q_SLOTS:
         auto check = [&] {
             QCOMPARE(host.agent->windowAttribute("dark-mode"), QVariant(dark != 0));
             QCOMPARE(host.agent->windowAttribute("extra-margins").value<QMargins>(), margins);
-            // Query the real current HWND's DWM dark-mode setting, not the cache.
+            // The dark-mode setting of DWM is queried from the current HWND, not from the cache.
             using GetAttribute = HRESULT(WINAPI *)(HWND, DWORD, PVOID, DWORD);
             const auto getAttribute = reinterpret_cast<GetAttribute>(
                 ::GetProcAddress(::GetModuleHandleW(L"dwmapi.dll"), "DwmGetWindowAttribute"));
@@ -281,8 +289,10 @@ private Q_SLOTS:
             QCOMPARE(context->appliedMargins, margins);
             activate(false);
         }
-        // A successful inner update during default initialization wins. This also
-        // covers replay: later defaults must not reinsert an obsolete outer value.
+        /*
+         * A successful inner update during default initialization wins. This also
+         * covers replay: later defaults must not reinsert an obsolete outer value.
+         */
         QVERIFY(host.agent->setWindowAttribute("dark-mode", {}));
         context->onChange = [](const QString &key) {
             if (key == QStringLiteral("dark-mode")) {

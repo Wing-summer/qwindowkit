@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 #include <type_traits>
@@ -27,8 +29,10 @@
 namespace {
     using Button = QWK::WindowAgentBase;
 
-    // Exercise real public agents, delegates and base context state without installing any
-    // native hooks or asking the OS to draw a border. Platform operations are recorded.
+    /*
+     * The tests use the public agents, the delegates and the state of the base context without
+     * native hooks and without border painting by the system. Platform operations are recorded.
+     */
     class UnitContext : public QWK::AbstractWindowContext {
     public:
         static inline UnitContext *last = nullptr;
@@ -158,8 +162,10 @@ private Q_SLOTS:
         });
     }
 
-    // Without a factory method, each platform creates its own context. The hosts never create
-    // a native window, therefore no platform resource is allocated.
+    /*
+     * Without a factory method, each platform creates its own context. The hosts never create
+     * a native window, therefore no platform resource is allocated.
+     */
     void defaultContextFactory_data() { agentRows(); }
     void defaultContextFactory() {
         QFETCH(bool, quick);
@@ -286,7 +292,10 @@ private Q_SLOTS:
         withAgent(quick, [](auto &window, auto &agent) {
             using Item = std::remove_pointer_t<decltype(agent.titleBar())>;
             QVERIFY(agent.setup(&window));
-            // Declared before the items: destroying the current title bar emits the signal.
+            /*
+             * Declared before the items, because the destruction of the current title bar emits the
+             * signal.
+             */
             Item *lastSignalItem = nullptr;
             bool stateReadyAtSignal = true;
             Item first, second, button, excluded;
@@ -489,7 +498,7 @@ private Q_SLOTS:
         delete area;
         QVERIFY(!agent.systemButtonArea());
         QVERIFY(!ctx->systemButtonAreaCallback());
-        // The destroyed area still has a registered handler; clearing the area removes it.
+        // The destroyed area still has a registered handler, which clearing the area removes.
         ctx->hooks.clear();
         agent.setSystemButtonArea(nullptr);
         QCOMPARE(ctx->hooks, QStringList({changed}));
@@ -685,8 +694,10 @@ private Q_SLOTS:
         // The native buttons are centered in the scene bounding rectangle of the area.
         QCOMPARE(UnitContext::last->systemButtonAreaCallback()(QSize()), QRect(10, 5, 120, 40));
 
-        // Transform changes of the area notify the platform like geometry changes. Changes
-        // within one event loop iteration produce one deferred notification.
+        /*
+         * Transform changes of the area notify the platform like geometry changes. Changes
+         * within one event loop iteration produce one deferred notification.
+         */
         const QString changed = QStringLiteral("system-button-area");
         auto &hooks = UnitContext::last->hooks;
         hooks.clear();
@@ -719,8 +730,10 @@ private Q_SLOTS:
             agent.setHitTestVisible(&excluded);
             buttons.clear();
 
-            // Destroying the title bar has the effect of removing it. The registered objects
-            // survive.
+            /*
+             * Destroying the title bar has the effect of removing it. The registered objects
+             * survive.
+             */
             title.reset();
             QVERIFY(!agent.titleBar());
             QCOMPARE(changed.count(), 2);

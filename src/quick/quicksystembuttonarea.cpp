@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "quicksystembuttonarea_p.h"
 
@@ -25,8 +27,11 @@ namespace QWK {
     }
 
     QRect QuickSystemButtonArea::sceneRect(const QWindow *hostWindow) const {
-        // Never interpret coordinates from an unrelated window as host coordinates.
-        // The callback stays installed while detached and becomes usable on reattachment.
+        /*
+         * Coordinates of an unrelated window are never interpreted as host coordinates. The
+         * callback remains installed while the area is detached and becomes usable again after
+         * reattachment.
+         */
         if (!m_item || !hostWindow || m_item->window() != hostWindow)
             return {};
         return mappedRect();
@@ -55,13 +60,15 @@ namespace QWK {
             const auto hierarchyChanged = [this] { scheduleRefresh(true); };
             m_connections.append(connect(item, &QQuickItem::parentChanged, this, hierarchyChanged));
             m_connections.append(connect(item, &QQuickItem::windowChanged, this, hierarchyChanged));
-            // Defer traversal until the destructor/reparent operation has finished.
+            // The traversal is deferred until the destruction or the reparenting has finished.
             m_connections.append(connect(item, &QObject::destroyed, this, hierarchyChanged));
         }
         if (m_item && m_item->window()) {
-            // Qt 5 does not expose a general transform-list change signal. This GUI-thread
-            // frame boundary also catches arbitrary QQuickTransform updates, additions and
-            // removals, without polling an idle window or reading items on the render thread.
+            /*
+             * Qt 5 provides no signal for changes of the transform list. The frame boundary on the
+             * GUI thread also detects updates, additions and removals of QQuickTransform objects,
+             * without polling an idle window and without reading items on the render thread.
+             */
             m_connections.append(connect(m_item->window(), &QQuickWindow::afterAnimating, this,
                                          &QuickSystemButtonArea::refresh));
         }
@@ -89,8 +96,10 @@ namespace QWK {
         m_lastRect = rect;
         m_lastWindow = window;
         m_hadItem = hasItem;
-        // State is committed before notification. Receivers may reparent the item or
-        // destroy this registration; do not touch members after emitting the signal.
+        /*
+         * The state is committed before the notification. A receiver can reparent the item or
+         * destroy the registration, therefore no member is accessed after the signal.
+         */
         Q_EMIT changed();
     }
 

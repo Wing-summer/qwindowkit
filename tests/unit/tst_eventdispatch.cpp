@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -10,8 +12,10 @@
 #include <QWKCore/private/sharedeventfilter_p.h>
 
 namespace {
-    // The adapters only select the production dispatcher. All expected call sequences below
-    // are literal values, independent of the dispatcher's list/depth implementation.
+    /*
+     * The adapters only select the production dispatcher. All expected call sequences below are
+     * literal values, independent of the list and depth implementation of the dispatcher.
+     */
     class Filter : public QWK::SharedEventFilter, public QWK::NativeEventFilter {
     public:
         std::function<bool()> callback = [] { return false; };

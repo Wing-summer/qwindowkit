@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "styleagent.h"
 #include "styleagent_p.h"
@@ -27,8 +29,10 @@ namespace QWK {
     }
 
     void StyleAgentPrivate::notifyAccentColorChanged(const QColor &color) {
-        // An invalid color is not a programming error: the platform code legitimately reports
-        // one when it cannot determine the accent color (a failed registry read, for example).
+        /*
+         * An invalid color is not a programming error, because the platform code reports an invalid
+         * color if the accent color cannot be determined, for example after a failed registry read.
+         */
         if (color == systemAccentColor)
             return;
         systemAccentColor = color;

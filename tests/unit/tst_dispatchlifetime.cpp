@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <new>
@@ -52,8 +54,11 @@ namespace {
                 dispatcher->removeSharedEventFilter(filter);
         };
 
-        // Reuse the exact address immediately. This makes stale-frame continuation observable
-        // even without an allocator diagnostic: it must never enter the replacement's filters.
+        /*
+         * The address is reused immediately, which makes the continuation of a stale frame
+         * observable without an allocator diagnostic. A stale frame must never enter the filters of
+         * the replacement.
+         */
         alignas(Dispatcher) unsigned char storage[sizeof(Dispatcher)];
         auto dispatcher = new (storage) Dispatcher;
         const auto cleanup = qScopeGuard([&] { dispatcher->~Dispatcher(); });

@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <memory>
@@ -86,8 +88,10 @@ namespace {
         return reinterpret_cast<WNDPROC>(::GetWindowLongPtrW(hwnd, GWLP_WNDPROC));
     }
 
-    // QCOMPARE passes pointers as const volatile void *, and GCC rejects that implicit
-    // conversion for function pointers.
+    /*
+     * QCOMPARE passes pointers as const volatile void *, and GCC rejects that implicit
+     * conversion for function pointers.
+     */
     const void *address(WNDPROC proc) {
         return reinterpret_cast<const void *>(proc);
     }
@@ -171,7 +175,7 @@ private Q_SLOTS:
             QCOMPARE(address(procedure(hwndA)), address(after<0>));
             QCOMPARE(address(procedure(hwndB)), address(after<1>));
             if (scenario == "later-subclass") {
-                // Reuse the retained hook underneath the later subclass, without a cycle.
+                // The retained hook below the later subclass is reused without a cycle.
                 agentA = std::make_unique<Agent>();
                 agentB = std::make_unique<Agent>();
                 QVERIFY(agentA->setup(first.get()));
@@ -263,7 +267,10 @@ private Q_SLOTS:
             deepest = qMax(deepest, depth);
             if (depth == 1) {
                 if (scenario == "unrelated-message") {
-                    // Explicit dispatcher probe: same HWND/type, different message payload.
+                    /*
+                     * Explicit dispatcher probe with the same HWND and type and a different message
+                     * payload.
+                     */
                     MSG different = *msg;
                     different.lParam = reinterpret_cast<LPARAM>(&foreign.rect);
                     enabled = false;

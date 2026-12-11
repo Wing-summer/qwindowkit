@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtCore/qloggingcategory.h>
 #include <QtGui/QGuiApplication>
@@ -47,7 +49,7 @@ int main(int argc, char *argv[]) {
 
     QLoggingCategory::setFilterRules(QStringLiteral("qt.qpa.screen.updates=true"));
 
-    // Make sure alpha channel is requested, our special effects on Windows depends on it.
+    // The window effects of Windows require an alpha channel.
     QQuickWindow::setDefaultAlphaBuffer(true);
 
     QQmlApplicationEngine engine{};

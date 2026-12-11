@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <memory>
 #include <functional>
@@ -333,8 +335,10 @@ private Q_SLOTS:
         QFETCH(bool, changeParent);
         QWidget parent;
         parent.setCursor(Qt::CrossCursor);
-        // Qt top-level widgets never inherit a parent's cursor. Exercise actual
-        // inheritance with a child widget and the unchanged production delegate.
+        /*
+         * A top-level widget never inherits the cursor of a parent. The test covers the inheritance
+         * with a child widget and the production delegate.
+         */
         QWidget w(&parent);
         QWK::WidgetItemDelegate delegate;
         QVERIFY(!w.testAttribute(Qt::WA_SetCursor));

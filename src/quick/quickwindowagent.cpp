@@ -1,6 +1,8 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * Copyright (C) 2021-2023 wangwenx190 (Yuhang Zhao)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include "quickwindowagent.h"
 #include "quickwindowagent_p.h"
@@ -16,8 +18,11 @@ namespace QWK {
 
     QuickWindowAgentPrivate::~QuickWindowAgentPrivate() {
 #if defined(Q_OS_WINDOWS) && QWINDOWKIT_CONFIG(ENABLE_WINDOWS_SYSTEM_BORDERS)
-        // The window may have deleted the item already. Otherwise retire its filters and
-        // render callbacks before the base class destroys the context they depend on.
+        /*
+         * The window can have deleted the item already. Otherwise, the filters and the render
+         * callbacks of the item are removed before the base class destroys the context on which
+         * they depend.
+         */
         delete borderItem.data();
 #endif
     }

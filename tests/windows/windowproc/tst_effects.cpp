@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <functional>
 #include <QtTest/QTest>
@@ -413,7 +415,10 @@ private Q_SLOTS:
         Host host;
         context->legacy = effect == "legacy-mica";
         const auto key = keyFor(effect);
-        // Remove the border handler's optional default before asserting an absent cache.
+        /*
+         * The optional default of the border handler is removed before the absence of the cache
+         * entry is asserted.
+         */
         if (host.agent->windowAttribute(key).isValid())
             QVERIFY(host.agent->setWindowAttribute(key, QVariant()));
         context->reset();
@@ -459,8 +464,11 @@ private Q_SLOTS:
         QVERIFY(!accepted);
         QCOMPARE(host.agent->windowAttribute(outer), completes ? QVariant(true) : QVariant());
         QVERIFY(!host.agent->windowAttribute("mica-alt").isValid());
-        // Failed inner calls remain eligible when restored. A failed restoration
-        // invalidates the outer; a newer margin write can also interrupt its API call.
+        /*
+         * A failed inner call with restored state leaves the outer call eligible. A failed
+         * restoration invalidates the outer call, and a newer margin write can also interrupt its
+         * API call.
+         */
         const bool nativeEffect =
             completes || (failure == "rollback" && (stage == "set" || outer == "acrylic-material"));
         QCOMPARE(context->values.value(38), DWORD(nativeEffect ? outer == "mica" ? 2 : 3 : 0));
@@ -498,8 +506,10 @@ private Q_SLOTS:
                     QCOMPARE(context->policy.dwAccentState,
                              DWORD(enable ? ACCENT_ENABLE_BLURBEHIND : ACCENT_DISABLED));
                 } else {
-                    // The local native getter rejects border-color reads with
-                    // E_INVALIDARG; assert the payload accepted by the real setter.
+                    /*
+                     * The native getter rejects reads of the border color with E_INVALIDARG,
+                     * therefore the test asserts the payload that the setter accepts.
+                     */
                     QCOMPARE(context->values.value(34), expectedValue(effect, enable));
                 }
                 host.recreate();

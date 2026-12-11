@@ -1,5 +1,7 @@
-// Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
-// SPDX-License-Identifier: Apache-2.0
+/*
+ * Copyright (C) 2023-present Stdware Collections (https://www.github.com/stdware)
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #include <QtGui/QGuiApplication>
 #include <QtQuick/QQuickItem>
@@ -102,7 +104,7 @@ private Q_SLOTS:
         QVERIFY(delegate.containsScenePoint(&item, QPoint(60, 250)));
         parent.setScale(1);
         parent.setRotation(0);
-        item.setScale(-1); // Default center origin: mirror inside the original footprint.
+        item.setScale(-1); // The default center origin keeps the mirror image in place.
         QVERIFY(delegate.containsScenePoint(&item, QPoint(150, 120)));
     }
 };
