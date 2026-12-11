@@ -51,6 +51,13 @@ Detailed Introcuction to Configure Options:
 # ----------------------------------
 # CMake Settings
 # ----------------------------------
+# The .mm sources are Objective-C++. Without the language, CMake compiles them with the C++ rules,
+# and an enable_language(OBJCXX) of a parent project would change their compilation. The language
+# is enabled here, in the directory common to every target that compiles or links them.
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
+
 if(MSVC)
     if(NOT DEFINED CMAKE_DEBUG_POSTFIX)
         set(CMAKE_DEBUG_POSTFIX "d")

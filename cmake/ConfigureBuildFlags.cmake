@@ -59,6 +59,9 @@ function(qwk_configure_build_flags _dir)
         set(_dce_link_flags -Wl,--gc-sections)
     endif()
 
+    # The sources of the project are C++ and Objective-C++, which uses the compiler of C++. The check
+    # covers C++ alone, because check_ipo_supported rejects OBJCXX and then reports no support at
+    # all.
     include(CheckIPOSupported)
     check_ipo_supported(RESULT _ipo_supported OUTPUT _ipo_output LANGUAGES CXX)
 
@@ -67,6 +70,21 @@ function(qwk_configure_build_flags _dir)
     endif()
 
     set(_optimized_configs "$<CONFIG:Release,MinSizeRel>")
+
+    # INTERPROCEDURAL_OPTIMIZATION does not add the compile flags to Objective-C and Objective-C++
+    # sources, therefore the flags that CMake defines for these languages are added explicitly.
+    set(_objc_ipo_flags)
+
+    if(_ipo_supported)
+        foreach(_language IN ITEMS OBJC OBJCXX)
+            if(CMAKE_${_language}_COMPILE_OPTIONS_IPO)
+                set(_flags "${CMAKE_${_language}_COMPILE_OPTIONS_IPO}")
+                set(_condition "$<AND:${_optimized_configs},$<COMPILE_LANGUAGE:${_language}>>")
+                list(APPEND _objc_ipo_flags "$<${_condition}:${_flags}>")
+            endif()
+        endforeach()
+    endif()
+
     set(_languages "$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>")
     set(_linked_types EXECUTABLE SHARED_LIBRARY MODULE_LIBRARY)
     set(_compiled_types ${_linked_types} STATIC_LIBRARY OBJECT_LIBRARY)
@@ -102,6 +120,7 @@ function(qwk_configure_build_flags _dir)
                 INTERPROCEDURAL_OPTIMIZATION_RELEASE ON
                 INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON
             )
+            target_compile_options(${_target} PRIVATE ${_objc_ipo_flags})
         endif()
 
         if(_dce_compile_flags)
