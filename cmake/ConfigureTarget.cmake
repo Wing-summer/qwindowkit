@@ -90,8 +90,12 @@ function(_qwk_configure_target_include_qt_private _target _module)
         return()
     endif()
 
+    # The fallback directories are system directories, as the include directories of the imported Qt
+    # targets are, so that warnings in the Qt headers are not reported as errors.
     if(${_qt}${_module}_PRIVATE_INCLUDE_DIRS)
-        target_include_directories(${_target} PRIVATE ${${_qt}${_module}_PRIVATE_INCLUDE_DIRS})
+        target_include_directories(${_target} SYSTEM PRIVATE
+            ${${_qt}${_module}_PRIVATE_INCLUDE_DIRS}
+        )
         return()
     endif()
 
@@ -119,7 +123,7 @@ function(_qwk_configure_target_include_qt_private _target _module)
     endif()
 
     set(_dir ${QT_INSTALL_HEADERS}/Qt${_module}/${QT_VERSION})
-    target_include_directories(${_target} PRIVATE
+    target_include_directories(${_target} SYSTEM PRIVATE
         ${_dir}
         ${_dir}/Qt${_module}
         ${_dir}/Qt${_module}/private

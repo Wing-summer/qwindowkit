@@ -1,0 +1,106 @@
+#[[
+# Applies the warning, link-time optimization and dead code elimination settings of the project to
+# every target defined in a directory and its subdirectories.
+#
+# qwk_configure_build_flags(<dir>)
+#
+# Every executable, library and object library receives the highest regular warning level of its
+# compiler, and warnings are errors. Compilers with the command line of MSVC, which include
+# clang-cl, receive /W4 /WX. The other compilers receive -Wall -Wextra -Wpedantic -Werror, the same
+# set for GCC and Clang. -Weverything of Clang is not used, because it enables warnings that
+# contradict each other, such as -Wc++98-compat.
+#
+# Executables, shared libraries and module libraries receive link-time optimization if the compiler
+# supports it, and dead code elimination, both only in the Release and MinSizeRel configurations.
+# Static libraries and object libraries receive neither, because an installed archive or object
+# file that contains the intermediate code of the optimizer can only be linked by the same compiler
+# version.
+#
+# All settings are private and do not reach the consumers of exported targets. The flags depend on
+# the command line syntax, therefore the checks test MSVC, which CMake sets for every compiler with
+# the command line of MSVC, instead of the compiler identification.
+#
+# Targets created after the call receive none of the settings, therefore the call is deferred to
+# the end of the top directory of the project.
+#]]
+function(qwk_configure_build_flags _dir)
+    _qwk_configure_build_flags_collect("${_dir}" _targets)
+
+    if(MSVC)
+        set(_warning_flags /W4 /WX)
+    else()
+        set(_warning_flags -Wall -Wextra -Wpedantic -Werror)
+    endif()
+
+    # Mach-O linkers remove unreferenced symbols without separate sections. A Clang with the GNU
+    # command line that targets the MSVC ABI links with lld-link, which accepts the options of
+    # link.exe.
+    set(_dce_compile_flags)
+    set(_dce_link_flags)
+
+    if(MSVC)
+        set(_dce_compile_flags /Gy /Gw)
+        set(_dce_link_flags /OPT:REF)
+    elseif(APPLE)
+        set(_dce_link_flags -Wl,-dead_strip)
+    elseif(WIN32 AND NOT MINGW)
+        set(_dce_compile_flags -ffunction-sections -fdata-sections)
+        set(_dce_link_flags -Wl,/OPT:REF)
+    else()
+        set(_dce_compile_flags -ffunction-sections -fdata-sections)
+        set(_dce_link_flags -Wl,--gc-sections)
+    endif()
+
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT _ipo_supported OUTPUT _ipo_output LANGUAGES CXX)
+
+    if(NOT _ipo_supported)
+        message(STATUS "QWindowKit: link-time optimization is not supported: ${_ipo_output}")
+    endif()
+
+    set(_optimized_configs "$<CONFIG:Release,MinSizeRel>")
+    set(_linked_types EXECUTABLE SHARED_LIBRARY MODULE_LIBRARY)
+    set(_compiled_types ${_linked_types} STATIC_LIBRARY OBJECT_LIBRARY)
+
+    foreach(_target IN LISTS _targets)
+        get_target_property(_type ${_target} TYPE)
+
+        if(NOT _type IN_LIST _compiled_types)
+            continue()
+        endif()
+
+        target_compile_options(${_target} PRIVATE ${_warning_flags})
+
+        if(NOT _type IN_LIST _linked_types)
+            continue()
+        endif()
+
+        if(_ipo_supported)
+            set_target_properties(${_target} PROPERTIES
+                INTERPROCEDURAL_OPTIMIZATION_RELEASE ON
+                INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON
+            )
+        endif()
+
+        if(_dce_compile_flags)
+            target_compile_options(${_target} PRIVATE
+                "$<${_optimized_configs}:${_dce_compile_flags}>"
+            )
+        endif()
+
+        target_link_options(${_target} PRIVATE "$<${_optimized_configs}:${_dce_link_flags}>")
+    endforeach()
+endfunction()
+
+# Sets _out to the targets defined in _dir and in all of its subdirectories.
+function(_qwk_configure_build_flags_collect _dir _out)
+    get_property(_targets DIRECTORY "${_dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    get_property(_subdirs DIRECTORY "${_dir}" PROPERTY SUBDIRECTORIES)
+
+    foreach(_subdir IN LISTS _subdirs)
+        _qwk_configure_build_flags_collect("${_subdir}" _sub_targets)
+        list(APPEND _targets ${_sub_targets})
+    endforeach()
+
+    set(${_out} ${_targets} PARENT_SCOPE)
+endfunction()

@@ -108,6 +108,7 @@ set(QWINDOWKIT_DESCRIPTION ${PROJECT_DESCRIPTION})
 include(cmake/WriteIfDifferent.cmake)
 include(cmake/GetImportedLocation.cmake)
 include(cmake/ConfigureTarget.cmake)
+include(cmake/ConfigureBuildFlags.cmake)
 include(cmake/AddWinRC.cmake)
 include(cmake/AddWinManifest.cmake)
 include(cmake/AddMacBundle.cmake)
@@ -177,3 +178,10 @@ if(QWINDOWKIT_BUILD_TESTS)
 
     add_subdirectory(tests)
 endif()
+
+# ----------------------------------
+# Build Flags
+# ----------------------------------
+# Deferred to the end of this directory, so that the call reaches every target that this directory
+# and its subdirectories define.
+cmake_language(DEFER CALL qwk_configure_build_flags "${CMAKE_CURRENT_SOURCE_DIR}")
