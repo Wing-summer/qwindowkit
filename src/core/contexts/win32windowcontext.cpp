@@ -2467,8 +2467,13 @@ namespace QWK {
              * possible.
              */
             const auto &isTargetSurface = [](const QSurface::SurfaceType st) {
+#if QT_VERSION < QT_VERSION_CHECK(6, 11, 0)
+                if (st == QSurface::RasterGLSurface) {
+                    return false;
+                }
+#endif
                 return st != QSurface::RasterSurface && st != QSurface::OpenGLSurface &&
-                       st != QSurface::RasterGLSurface && st != QSurface::OpenVGSurface;
+                       st != QSurface::OpenVGSurface;
             };
             if (m_windowHandle && isTargetSurface(m_windowHandle->surfaceType()) &&
                 isDwmCompositionEnabled() && DynamicApis::instance().pDwmFlush) {
