@@ -8,8 +8,8 @@
 #include "qwindowkit_x11.h"
 
 #ifdef QWK_HAS_X11_CONTEXT
-#include <QGuiApplication>
-#include <QLibrary>
+#  include <QGuiApplication>
+#  include <QLibrary>
 
 namespace QWK {
     namespace Private {
@@ -24,15 +24,13 @@ namespace QWK {
             static X11API api;
             static bool guard = true;
             if (guard && isX11Platform()) {
-                QString libName = QStringLiteral(
-#if defined(__CYGWIN__)
-                    "libX11-6.so"
-#elif defined(__OpenBSD__) || defined(__NetBSD__)
-                    "libX11.so"
-#else
-                    "libX11.so.6"
-#endif
-                );
+#  if defined(__CYGWIN__)
+                const auto libName = QStringLiteral("libX11-6.so");
+#  elif defined(__OpenBSD__) || defined(__NetBSD__)
+                const auto libName = QStringLiteral("libX11.so");
+#  else
+                const auto libName = QStringLiteral("libX11.so.6");
+#  endif
                 QLibrary x11lib(libName);
                 if (x11lib.load()) {
                     api.XInternAtom =
