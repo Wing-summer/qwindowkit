@@ -12,10 +12,9 @@
 # exported only through the export macros.
 #
 # Every executable, library and object library receives the highest regular warning level of its
-# compiler, and warnings are errors. Compilers with the command line of MSVC, which include
-# clang-cl, receive /W4 /WX together with /permissive- and /utf-8. The other compilers receive
-# -Wall -Wextra -Wpedantic -Werror, the same set for GCC and Clang. -Weverything of Clang is not
-# used, because it enables warnings that contradict each other, such as -Wc++98-compat. The compile
+# compiler. MSVC and clang-cl receive /W4 together with /permissive- and /utf-8. The other
+# compilers receive -Wall -Wextra -Wpedantic. Only standalone builds add /WX or -Werror.
+# Clang -Weverything includes contradictory warnings, such as -Wc++98-compat. The compile
 # options apply to C, C++, Objective-C and Objective-C++ sources only, because CMake passes the
 # compile options of a target to every language of the target, including the resource compiler.
 #
@@ -44,9 +43,15 @@ function(qwk_configure_build_flags _dir)
     _qwk_configure_build_flags_collect("${_dir}" _targets)
 
     if(MSVC)
-        set(_compile_flags /W4 /WX /permissive- /utf-8)
+        set(_compile_flags /W4 /permissive- /utf-8)
+        set(_warnings_as_errors /WX)
     else()
-        set(_compile_flags -Wall -Wextra -Wpedantic -Werror)
+        set(_compile_flags -Wall -Wextra -Wpedantic)
+        set(_warnings_as_errors -Werror)
+    endif()
+
+    if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+        list(APPEND _compile_flags ${_warnings_as_errors})
     endif()
 
     # Mach-O linkers remove unreferenced symbols without separate sections. A Clang with the GNU

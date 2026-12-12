@@ -104,7 +104,7 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 |---|---|---|---|---|
 | 符号可见性与位置无关代码 | 所有需要编译的目标 | 全部 | 无 | `<LANG>_VISIBILITY_PRESET`、`VISIBILITY_INLINES_HIDDEN`、`POSITION_INDEPENDENT_CODE` |
 | 警告等级 | 所有需要编译的目标 | 全部 | `/W4` | `-Wall -Wextra -Wpedantic` |
-| 警告视为错误 | 所有需要编译的目标 | 全部 | `/WX` | `-Werror` |
+| 警告视为错误 | 独立构建时所有需要编译的目标 | 全部 | `/WX` | `-Werror` |
 | 一致性与源文件编码 | 所有需要编译的目标 | 全部 | `/permissive- /utf-8` | 无 |
 | 链接器清单 | 可执行程序、动态库、模块库 | 全部 | `/manifest:no` | 无 |
 | 链接时优化 | 可执行程序、动态库、模块库 | Release、MinSizeRel | `INTERPROCEDURAL_OPTIMIZATION` | `INTERPROCEDURAL_OPTIMIZATION` |
@@ -140,7 +140,7 @@ QWindowKit 以应用自行绘制的标题栏替换系统标题栏，同时保留
 - PImpl 采用 Qt 的写法，即 `Q_DECLARE_PRIVATE` 加 `d_ptr`。
 - 平台相关的实现放在各自的文件中，不在一个文件中堆积 `#ifdef`。跨平台共用的小型组件放在 `src/core/shared/`。
 - 格式由 clang-format 处理：100 列，4 空格缩进，命名空间内缩进。不手动排版。只对改动过的文件运行 clang-format，不用 `sed -i` 处理整个目录。
-- macOS 的判断使用 `Q_OS_MACOS`。Qt 6.12 弃用了 `Q_OS_MAC`，由于警告视为错误，该弃用警告是错误。`Q_OS_MACOS` 自 Qt 5.8 起存在。
+- macOS 的判断使用 `Q_OS_MACOS`。Qt 6.12 弃用了 `Q_OS_MAC`，独立构建时将该弃用警告视为错误。`Q_OS_MACOS` 自 Qt 5.8 起存在。
 - 没有构造参数的全局静态对象以 `Q_GLOBAL_STATIC_WITH_ARGS(<类型>, <名称>, ())` 声明，这是 `Q_GLOBAL_STATIC(<类型>, <名称>)` 在 Qt 5 与 Qt 6 中的展开结果。`Q_GLOBAL_STATIC(<类型>, <名称>)` 不向 Qt 6 宏的可变参数传入任何参数，Apple Clang 21 在 `-Wpedantic` 下将其报告为 `-Wvariadic-macro-arguments-omitted`。
 - 只在部分平台使用的标识符，在与其使用处相同的预处理条件中声明，因为 `-Wunused` 会在其他平台上报告该声明。
 

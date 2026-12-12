@@ -74,6 +74,7 @@ namespace QWK {
         bool nativeEventFilter(const QByteArray &eventType, void *message,
                                QT_NATIVE_EVENT_RESULT_TYPE *result) override {
             Q_UNUSED(eventType)
+            Q_UNUSED(result)
 
             const auto msg = static_cast<const MSG *>(message);
             switch (msg->message) {

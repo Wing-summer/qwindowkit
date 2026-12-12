@@ -104,7 +104,7 @@ Variable expansions used as arguments are quoted. Paths written to disk at confi
 |---|---|---|---|---|
 | Symbol visibility and position-independent code | All compiled targets | All | None | `<LANG>_VISIBILITY_PRESET`, `VISIBILITY_INLINES_HIDDEN`, `POSITION_INDEPENDENT_CODE` |
 | Warning level | All compiled targets | All | `/W4` | `-Wall -Wextra -Wpedantic` |
-| Warnings as errors | All compiled targets | All | `/WX` | `-Werror` |
+| Warnings as errors | All compiled targets in standalone builds | All | `/WX` | `-Werror` |
 | Conformance and source encoding | All compiled targets | All | `/permissive- /utf-8` | None |
 | Linker manifest | Executables, shared libraries, module libraries | All | `/manifest:no` | None |
 | Link-time optimization | Executables, shared libraries, module libraries | Release, MinSizeRel | `INTERPROCEDURAL_OPTIMIZATION` | `INTERPROCEDURAL_OPTIMIZATION` |
@@ -140,7 +140,7 @@ The install layout is a commitment to consumers. Downstream `find_package`, `.pr
 - PImpl follows the Qt pattern of `Q_DECLARE_PRIVATE` with `d_ptr`.
 - Platform-specific implementations reside in their own files instead of accumulating `#ifdef` blocks in one file. Small components shared across platforms reside in `src/core/shared/`.
 - clang-format handles the formatting: 100 columns, 4-space indentation, and indentation inside namespaces. Code is not formatted by hand. clang-format runs only on changed files, and `sed -i` is never applied to a whole directory.
-- macOS checks use `Q_OS_MACOS`. Qt 6.12 deprecates `Q_OS_MAC`, and the deprecation warning is an error, because warnings are errors. `Q_OS_MACOS` exists since Qt 5.8.
+- macOS checks use `Q_OS_MACOS`. Qt 6.12 deprecates `Q_OS_MAC`, and standalone builds treat the deprecation warning as an error. `Q_OS_MACOS` exists since Qt 5.8.
 - A global static without constructor arguments is declared with `Q_GLOBAL_STATIC_WITH_ARGS(<type>, <name>, ())`, which is the expansion of `Q_GLOBAL_STATIC(<type>, <name>)` in Qt 5 and Qt 6. `Q_GLOBAL_STATIC(<type>, <name>)` passes no argument for the variadic parameter of the Qt 6 macro, which Apple Clang 21 reports under `-Wpedantic` as `-Wvariadic-macro-arguments-omitted`.
 - An identifier used only on some platforms is declared inside the same preprocessor condition as its uses, because `-Wunused` reports the declaration on the other platforms.
 
