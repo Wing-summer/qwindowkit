@@ -58,15 +58,13 @@ namespace QWK {
             static LinuxX11API api;
             static bool guard = true;
             if (guard && isX11Platform()) {
-                QString libName = QStringLiteral(
 #if defined(__CYGWIN__)
-                    "libX11-6.so"
+                const auto libName = QStringLiteral("libX11-6.so");
 #elif defined(__OpenBSD__) || defined(__NetBSD__)
-                    "libX11.so"
+                const auto libName = QStringLiteral("libX11.so");
 #else
-                    "libX11.so.6"
+                const auto libName = QStringLiteral("libX11.so.6");
 #endif
-                );
                 QLibrary x11lib(libName);
                 if (x11lib.load()) {
                     api.XInternAtom =
